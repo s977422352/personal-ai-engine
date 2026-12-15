@@ -14,6 +14,8 @@ const assert = require('node:assert');
 const { spawnSync } = require('node:child_process');
 
 const REPO = path.resolve(__dirname, '..');
+// Node HOME_DIR() on Windows reads USERPROFILE (not HOME); use env HOME first so CI isolation works.
+function HOME_DIR() { return process.env.HOME || process.env.USERPROFILE || os.homedir(); }
 const CLI = path.join(REPO, 'scripts', 'lib', 'cli.js');
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'pde-tests-'));
 const JSON_OUT = process.argv.includes('--json');
@@ -71,6 +73,7 @@ async function test(name, fn) {
     if (!JSON_OUT) process.stdout.write(`  ✔ ${name} (${Date.now() - t0}ms) ${detail ? `— ${detail}` : ''}\n`);
   } catch (e) {
     results.push({ name, passed: false, ms: Date.now() - t0, detail: e.message, stack: e.stack });
+    if (process.env.CI) { try { process.stdout.write(`::error title=${JSON.stringify(name)}::${String(e.message).replace(/\r?\n/g, ' ').slice(0, 600)}\n`); } catch { /* ignore */ } }
     if (!JSON_OUT) process.stdout.write(`  ✘ ${name} (${Date.now() - t0}ms)\n     ${e.message}\n`);
   }
 }
@@ -100,15 +103,15 @@ async function test(name, fn) {
     assert(j, 'doctor --json failed');
     if (!isolated) {
       const symlinkTargets = [
-        path.join(os.homedir(), '.agents/skills/personal-design-engine'),
-        path.join(os.homedir(), '.claude/skills/personal-design-engine'),
-        path.join(os.homedir(), '.cursor/skills/personal-design-engine'),
+        path.join(HOME_DIR(), '.agents/skills/personal-design-engine'),
+        path.join(HOME_DIR(), '.claude/skills/personal-design-engine'),
+        path.join(HOME_DIR(), '.cursor/skills/personal-design-engine'),
       ];
       for (const t of symlinkTargets) assert(fs.existsSync(path.join(t, 'SKILL.md')), `missing skill discovery at ${t}`);
-      assert(fs.existsSync(path.join(os.homedir(), '.codex/AGENTS.md')), 'codex AGENTS.md missing');
-      const codex = fs.readFileSync(path.join(os.homedir(), '.codex/AGENTS.md'), 'utf8');
+      assert(fs.existsSync(path.join(HOME_DIR(), '.codex/AGENTS.md')), 'codex AGENTS.md missing');
+      const codex = fs.readFileSync(path.join(HOME_DIR(), '.codex/AGENTS.md'), 'utf8');
       assert(codex.includes('PDE:BEGIN managed by personal-design-engine'));
-      const claude = fs.readFileSync(path.join(os.homedir(), '.claude/CLAUDE.md'), 'utf8');
+      const claude = fs.readFileSync(path.join(HOME_DIR(), '.claude/CLAUDE.md'), 'utf8');
       assert(claude.includes('personal-design-engine'));
     } else {
       // Isolated home (CI): run sync into this HOME, then verify discovery artifacts exist.
@@ -117,7 +120,7 @@ async function test(name, fn) {
       const j2 = runCli(['doctor', '--json']).json();
       assert(j2 && j2.ok, 'doctor failed in isolated home after sync');
       for (const sub of ['personal-design-engine']) {
-        const p1 = path.join(os.homedir(), '.agents/skills', sub, 'SKILL.md');
+        const p1 = path.join(HOME_DIR(), '.agents/skills', sub, 'SKILL.md');
         assert(fs.existsSync(p1), `isolated sync missing ${p1}`);
       }
     }

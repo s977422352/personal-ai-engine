@@ -42,6 +42,7 @@ async function test(name, fn) {
     process.stdout.write(`  ✔ ${name} (${Date.now() - t0}ms) ${detail ? `— ${detail}` : ''}\n`);
   } catch (e) {
     results.push({ name, passed: false, ms: Date.now() - t0, detail: e.message, stack: e.stack });
+    if (process.env.CI) { try { process.stdout.write(`::error title=${JSON.stringify(name)}::${String(e.message).replace(/\r?\n/g, ' ').slice(0, 600)}\n`); } catch { /* ignore */ } }
     process.stdout.write(`  ✘ ${name} (${Date.now() - t0}ms)\n     ${e.message}\n`);
   }
 }
@@ -372,7 +373,7 @@ async function test(name, fn) {
     const adapter = fs.readFileSync(path.join(REPO, 'engines/design/adapter.yaml'), 'utf8');
     if (!/target_repo: ~\/personal-design-engine/.test(adapter)) throw new Error('design adapter not referencing PDE');
     // PDE itself still healthy (support standalone home layout and monorepo sibling layout)
-    const pdeCandidates = [path.join(REPO, '..', 'personal-design-engine'), path.join(os.homedir(), 'personal-design-engine')];
+    const pdeCandidates = [path.join(REPO, '..', 'personal-design-engine'), path.join((process.env.HOME || process.env.USERPROFILE || os.homedir()), 'personal-design-engine')];
     const pdeDir = pdeCandidates.find((p) => fs.existsSync(path.join(p, 'scripts', 'lib', 'cli.js')));
     if (pdeDir) {
       const pr = spawnSync(process.execPath, [path.join(pdeDir, 'scripts', 'lib', 'cli.js'), 'doctor', '--json'], { encoding: 'utf8', timeout: 60000 });
@@ -487,7 +488,7 @@ async function test(name, fn) {
     const pref = JSON.parse(call(['learn', 'pref', 'add', '优先为关键路径写集成测试', '--category', 'testing', '--source', '用户确认', '--json']).stdout).preference;
     if (pref.id !== 'EP-001' || pref.status !== 'confirmed') throw new Error('pref add failed');
     // ensure PDE taste profile untouched
-    const pdeTasteCandidates = [path.join(REPO, '..', 'personal-design-engine/preferences/taste-profile.yaml'), path.join(os.homedir(), 'personal-design-engine/preferences/taste-profile.yaml'), path.join(os.homedir(), '.pde/preferences/taste-profile.yaml')];
+    const pdeTasteCandidates = [path.join(REPO, '..', 'personal-design-engine/preferences/taste-profile.yaml'), path.join((process.env.HOME || process.env.USERPROFILE || os.homedir()), 'personal-design-engine/preferences/taste-profile.yaml'), path.join((process.env.HOME || process.env.USERPROFILE || os.homedir()), '.pde/preferences/taste-profile.yaml')];
     const pdeTaste = pdeTasteCandidates.find((p) => fs.existsSync(p)) || pdeTasteCandidates[0];
     if (fs.existsSync(pdeTaste) && fs.readFileSync(pdeTaste, 'utf8').includes('优先为关键路径写集成测试')) throw new Error('engineering preference leaked into PDE taste!');
     return `global verified requires evidence; default project/unverified; verify→promote global; EP-001 recorded separately from PDE taste`;

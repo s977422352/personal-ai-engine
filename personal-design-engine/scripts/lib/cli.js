@@ -434,7 +434,7 @@ async function runReview(target, opts) {
   const shots = await visualLib.screenshotTarget(target, { outDir, viewports, fullPage: opts.flags['full-page'] !== 'false' });
   let impeccable = { ok: false, findings: [], degraded: true, reason: 'skipped' };
   if (!opts.flags['no-impeccable'] && shots.ok && !shots.degraded) {
-    impeccable = reviewLib.runImpeccableDetect(shots.target.startsWith('file://') ? decodeURIComponent(shots.target.replace('file://', '')) : shots.target);
+    impeccable = reviewLib.runImpeccableDetect(shots.target.startsWith('file://') ? require('node:url').fileURLToPath(shots.target) : shots.target);
   } else if (!opts.flags['no-impeccable'] && (shots.static_findings || []).length === 0 && target && fs.existsSync(path.resolve(String(target)))) {
     impeccable = reviewLib.runImpeccableDetect(path.resolve(String(target)));
   }

@@ -2,6 +2,7 @@
 
 const fs = require('node:fs');
 const path = require('node:path');
+const { pathToFileURL, fileURLToPath } = require('node:url');
 const u = require('./util');
 const cfg = require('./config');
 
@@ -45,8 +46,28 @@ function browserCandidates() {
   } else {
     list.push('/usr/bin/google-chrome', '/usr/bin/google-chrome-stable', '/usr/bin/chromium', '/usr/bin/chromium-browser', '/snap/bin/chromium');
   }
-  // Playwright cache fallback
-  const cache = process.env.PLAYWRIGHT_BROWSERS_PATH || path.join(home, process.platform === 'darwin' ? 'Library/Caches' : '.cache', 'ms-playwright');
+  // Playwright cache fallback (platform-specific default locations + env override)
+  const cache = process.env.PLAYWRIGHT_BROWSERS_PATH || (process.platform === 'darwin'
+    ? path.join(home, 'Library', 'Caches', 'ms-playwright')
+    : process.platform === 'win32'
+      ? path.join(process.env.LOCALAPPDATA || path.join(home, 'AppData', 'Local'), 'ms-playwright')
+      : path.join(process.env.XDG_CACHE_HOME || path.join(home, '.cache'), 'ms-playwright'));
+  // Recursive scan fallback: find any chromium/headless-shell executable under the cache root.
+  try {
+    const seen = new Set();
+    const scan = (dir, depth) => {
+      if (depth > 3) return;
+      let entries; try { entries = fs.readdirSync(dir, { withFileTypes: true }); } catch { return; }
+      for (const e of entries) {
+        const p = path.join(dir, e.name);
+        if (e.isDirectory()) { scan(p, depth + 1); continue; }
+        if (seen.has(p)) continue;
+        const n = e.name.toLowerCase();
+        if (n === 'chrome-headless-shell' || n === 'chrome-headless-shell.exe' || n === 'headless_shell' || n === 'headless_shell.exe' || ((n === 'chrome' || n === 'chrome.exe') && p.toLowerCase().includes('chrome-'))) { seen.add(p); list.push(p); }
+      }
+    };
+    scan(cache, 0);
+  } catch { /* ignore */ }
   try {
     const arch = process.arch === 'arm64' ? 'arm64' : 'x64';
     for (const d of fs.readdirSync(cache)) {
@@ -103,7 +124,7 @@ function resolveTargetUrl(target) {
   if (!target) return null;
   if (isHttpUrl(target)) return target;
   const abs = path.resolve(target);
-  if (fs.existsSync(abs)) return `file://${abs.split(path.sep).join('/')}`;
+  if (fs.existsSync(abs)) return pathToFileURL(abs).href;
   return null;
 }
 
@@ -304,7 +325,7 @@ async function staticFallback(url, outDir, viewports, target, reason) {
   const out = { ok: false, degraded: true, mode: 'static_checks_only', target: url, out_dir: outDir, reason: reason || 'Playwright core/browser unavailable', screenshots: [], metrics: [], axe: [], static_findings: [] };
   try {
     let html = '';
-    if (url.startsWith('file://')) html = u.readText(decodeURIComponent(url.replace('file://', '')), '');
+    if (url.startsWith('file://')) { try { html = u.readText(fileURLToPath(url), ''); } catch { html = ''; } }
     else if (isHttpUrl(url) && process.env.PDE_OFFLINE !== '1') {
       const r = u.run('curl', ['-sSL', '--max-time', '15', url], { timeout: 20000 });
       html = r.stdout || '';
@@ -321,7 +342,7 @@ async function compareScreenshots(currentDir, baselineDir, outDir) {
   let pixelmatch = loadPixelmatch();
   if (!pixelmatch) {
     try {
-      const mod = await import('file://' + path.join(u.pdeHome(), 'vendor', 'toolchain', 'node_modules', 'pixelmatch', 'index.js').replace(/\\/g, '/'));
+      const mod = await import(pathToFileURL(path.join(u.pdeHome(), 'vendor', 'toolchain', 'node_modules', 'pixelmatch', 'index.js')).href);
       pixelmatch = typeof mod.default === 'function' ? mod.default : null;
     } catch { /* handled below */ }
   }

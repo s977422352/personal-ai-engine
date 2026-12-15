@@ -58,6 +58,7 @@ async function test(name, fn) {
     process.stdout.write(`  ✔ ${name} (${Date.now() - t0}ms)${detail ? ` — ${detail}` : ''}\n`);
   } catch (e) {
     results.push({ name, passed: false, ms: Date.now() - t0, detail: e.message, stack: e.stack });
+    if (process.env.CI) { try { process.stdout.write(`::error title=${JSON.stringify(name)}::${String(e.message).replace(/\r?\n/g, ' ').slice(0, 600)}\n`); } catch { /* ignore */ } }
     process.stdout.write(`  ✘ ${name} (${Date.now() - t0}ms)\n     ${e.message}\n`);
   }
 }
@@ -135,7 +136,7 @@ function baseProject(name, pkg) {
     // Configure ruff as required tool in project config
     const cfgFile = path.join(dir, '.devengine', 'project.yaml');
     fs.appendFileSync(cfgFile, 'quality:\n  required_tools: [ruff]\n');
-    const env = { PATH: `${bindir}:${process.env.PATH}` };
+    const env = { PATH: `${bindir}${path.delimiter}${process.env.PATH}` };
     const r = run(['review', '--run-tests', '--no-external-tools', '--json'], { cwd: dir, env });
     const q = r.json(); if (!q) throw new Error(`no JSON: ${r.stderr.slice(0, 300)}`);
     const status = q.status || q.verdict;
@@ -148,7 +149,7 @@ function baseProject(name, pkg) {
     const bindir = path.join(TMP, 'fake-tools-timeout'); fs.mkdirSync(bindir, { recursive: true });
     writeExec(bindir, 'ruff', '#!/bin/sh\nsleep 3\n');
     const dir = baseProject('q-tool-timeout');
-    const env = { PATH: `${bindir}:${process.env.PATH}` };
+    const env = { PATH: `${bindir}${path.delimiter}${process.env.PATH}` };
     const r = run(['review', '--run-tests', '--timeout', '400', '--json'], { cwd: dir, env });
     const q = r.json(); if (!q) throw new Error(`no JSON: ${r.stderr.slice(0, 300)}`);
     const status = q.status || q.verdict;
@@ -275,7 +276,7 @@ function baseProject(name, pkg) {
     const devLink = path.join(mono, 'personal-development-engine');
     const pdeLink = path.join(mono, 'personal-design-engine');
     const dirType = process.platform === 'win32' ? 'junction' : 'dir';
-    const pdeSrc = [path.join(REPO, '..', 'personal-design-engine'), path.join(os.homedir(), 'personal-design-engine')].find((p) => fs.existsSync(p));
+    const pdeSrc = [path.join(REPO, '..', 'personal-design-engine'), path.join((process.env.HOME || process.env.USERPROFILE || os.homedir()), 'personal-design-engine')].find((p) => fs.existsSync(p));
     try { fs.symlinkSync(REPO, devLink, dirType); if (pdeSrc) fs.symlinkSync(pdeSrc, pdeLink, dirType); } catch (e) { throw new Error(`symlink setup: ${e.message}`); }
     const fakeHome = path.join(TMP, 'mono-home'); fs.mkdirSync(fakeHome, { recursive: true });
     const env = { HOME: fakeHome, PDE_HOME: '', DEVENGINE_HOME: '' };
@@ -294,7 +295,7 @@ function baseProject(name, pkg) {
   await test('P1-4b monorepo 根入口 (pai) 存在并可 status/doctor', async () => {
     // In this local layout the monorepo root is the parent of both sibling repos if they share a parent;
     // otherwise the published monorepo has a root bin/pai. Test accepts either : repo root pai or parent layout.
-    const paiRoots = [process.env.PAI_ROOT, path.join(REPO, '..'), path.join(os.homedir(), 'personal-ai-engine')].filter(Boolean);
+    const paiRoots = [process.env.PAI_ROOT, path.join(REPO, '..'), path.join((process.env.HOME || process.env.USERPROFILE || os.homedir()), 'personal-ai-engine')].filter(Boolean);
     const candidates = paiRoots.flatMap((r) => [path.join(r, 'bin', 'pai.js'), path.join(r, 'bin', 'pai')]);
     const found = candidates.find((p) => fs.existsSync(p));
     if (!found) throw new Error(`no monorepo management entrypoint found in ${candidates.join(', ')}`);
@@ -304,7 +305,7 @@ function baseProject(name, pkg) {
     if (!j.subsystems || !j.subsystems.pde || !j.subsystems.devengine) throw new Error(`pai status missing subsystems: ${JSON.stringify(j)}`);
     if (!j.subsystems.pde.available || !j.subsystems.devengine.available) throw new Error(`subsystem unavailable: ${JSON.stringify(j.subsystems)}`);
     // private data separation check in pai output
-    if (!j.private_data || !/^\.pde|preferences/.test(j.private_data.pde_taste_store.replace(os.homedir() + '/', ''))) throw new Error('pai status should expose private data locations');
+    if (!j.private_data || !/^\.pde|preferences/.test(j.private_data.pde_taste_store.replace((process.env.HOME || process.env.USERPROFILE || os.homedir()) + '/', ''))) throw new Error('pai status should expose private data locations');
     return `entrypoint=${found} works`;
   });
 
@@ -450,7 +451,7 @@ function baseProject(name, pkg) {
   });
 
   await test('P2-9 审美档案与公开仓库分离；校准样本存在', async () => {
-    const pdeCandidates = [process.env.PDE_HOME, path.join(REPO, '..', 'personal-design-engine'), path.join(os.homedir(), 'personal-design-engine')].filter(Boolean);
+    const pdeCandidates = [process.env.PDE_HOME, path.join(REPO, '..', 'personal-design-engine'), path.join((process.env.HOME || process.env.USERPROFILE || os.homedir()), 'personal-design-engine')].filter(Boolean);
     const pdeRepo = pdeCandidates.find((p) => fs.existsSync(path.join(p, 'scripts', 'lib', 'cli.js')));
     if (!pdeRepo) throw new Error(`PDE repo not found in ${pdeCandidates.join(', ')}`);
     const pdeCli = path.join(pdeRepo, 'scripts', 'lib', 'cli.js');
