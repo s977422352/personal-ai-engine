@@ -1,0 +1,1982 @@
+{
+  "schema_version": 1,
+  "run_id": "run-2026-12-15T07-05-30-188Z",
+  "reviewed_at": "2026-12-15T07:05:30.188Z",
+  "project": "experiment",
+  "product_type": "unknown",
+  "target": "file://<PDE_HOME>/tests/fixtures/experiment/baseline/index.html",
+  "mode": "standard",
+  "scoring": {
+    "max_total": 100,
+    "quality_target": 85,
+    "total_score": 50,
+    "partial_score": true,
+    "score_coverage_weight": 0.6,
+    "complete": false,
+    "criteria": {
+      "visual_consistency": {
+        "weight": 20,
+        "normalized_weight": 0.2,
+        "objective_score": 22,
+        "final_score": 22,
+        "evidence_backed_visual": false,
+        "user_confirmed": false,
+        "needs_visual_review": true
+      },
+      "information_hierarchy": {
+        "weight": 15,
+        "normalized_weight": 0.15,
+        "objective_score": null,
+        "final_score": null,
+        "evidence_backed_visual": false,
+        "user_confirmed": false,
+        "needs_visual_review": true
+      },
+      "space_and_layout": {
+        "weight": 15,
+        "normalized_weight": 0.15,
+        "objective_score": 78,
+        "final_score": 78,
+        "evidence_backed_visual": false,
+        "user_confirmed": false,
+        "needs_visual_review": true
+      },
+      "interaction_efficiency": {
+        "weight": 15,
+        "normalized_weight": 0.15,
+        "objective_score": null,
+        "final_score": null,
+        "evidence_backed_visual": false,
+        "user_confirmed": false,
+        "needs_visual_review": true
+      },
+      "typography": {
+        "weight": 10,
+        "normalized_weight": 0.1,
+        "objective_score": 60,
+        "final_score": 60,
+        "evidence_backed_visual": false,
+        "user_confirmed": false,
+        "needs_visual_review": true
+      },
+      "visual_craft": {
+        "weight": 10,
+        "normalized_weight": 0.1,
+        "objective_score": null,
+        "final_score": null,
+        "evidence_backed_visual": false,
+        "user_confirmed": false,
+        "needs_visual_review": true
+      },
+      "responsive_and_edge_states": {
+        "weight": 10,
+        "normalized_weight": 0.1,
+        "objective_score": 78,
+        "final_score": 78,
+        "evidence_backed_visual": false,
+        "user_confirmed": false,
+        "needs_visual_review": true
+      },
+      "accessibility": {
+        "weight": 5,
+        "normalized_weight": 0.05,
+        "objective_score": 0,
+        "final_score": 0,
+        "evidence_backed_visual": false,
+        "user_confirmed": false,
+        "needs_visual_review": true
+      }
+    },
+    "weights_used": {
+      "visual_consistency": 20,
+      "information_hierarchy": 15,
+      "space_and_layout": 15,
+      "interaction_efficiency": 15,
+      "typography": 10,
+      "visual_craft": 10,
+      "responsive_and_edge_states": 10,
+      "accessibility": 5
+    },
+    "verdict": "fail",
+    "gates_triggered": [
+      "critical-accessibility",
+      "horizontal-overflow"
+    ],
+    "severity_counts": {
+      "critical": 6,
+      "high": 5,
+      "medium": 29,
+      "low": 5,
+      "info": 0
+    },
+    "disclaimer": "总分是基于可验证证据的启发式建议值，不是客观设计认证；未覆盖的视觉主观项必须由具备视觉能力的模型或用户基于截图确认。"
+  },
+  "visual_review": {
+    "required": true,
+    "evidence_backed_findings": [],
+    "rejected_findings": []
+  },
+  "findings": [
+    {
+      "id": "axe-critical",
+      "severity": "critical",
+      "category": "accessibility",
+      "title": "axe: Form elements must have labels",
+      "message": "label @ mobile-390 (4 node(s))",
+      "evidence": {
+        "rule": "label",
+        "viewport": "mobile-390",
+        "nodes": [
+          {
+            "target": [
+              "tr:nth-child(1) > td:nth-child(1) > input[type=\"checkbox\"]"
+            ],
+            "impact": "critical",
+            "failureSummary": "Fix any of the following:\n  Element does not have an implicit (wrapped) <label>\n  Element does not have an explicit <label>\n  aria-label attribute does not exist or is empty\n  aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty\n  Element has no title attribute\n  Element has no placeholder attribute\n  Element's default semantics were",
+            "html": "<input type=\"checkbox\" style=\"\">"
+          },
+          {
+            "target": [
+              "tr:nth-child(2) > td:nth-child(1) > input[type=\"checkbox\"]"
+            ],
+            "impact": "critical",
+            "failureSummary": "Fix any of the following:\n  Element does not have an implicit (wrapped) <label>\n  Element does not have an explicit <label>\n  aria-label attribute does not exist or is empty\n  aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty\n  Element has no title attribute\n  Element has no placeholder attribute\n  Element's default semantics were",
+            "html": "<input type=\"checkbox\" style=\"\">"
+          },
+          {
+            "target": [
+              "tr:nth-child(3) > td:nth-child(1) > input[type=\"checkbox\"]"
+            ],
+            "impact": "critical",
+            "failureSummary": "Fix any of the following:\n  Element does not have an implicit (wrapped) <label>\n  Element does not have an explicit <label>\n  aria-label attribute does not exist or is empty\n  aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty\n  Element has no title attribute\n  Element has no placeholder attribute\n  Element's default semantics were",
+            "html": "<input type=\"checkbox\" style=\"\">"
+          },
+          {
+            "target": [
+              "tr:nth-child(4) > td:nth-child(1) > input[type=\"checkbox\"]"
+            ],
+            "impact": "critical",
+            "failureSummary": "Fix any of the following:\n  Element does not have an implicit (wrapped) <label>\n  Element does not have an explicit <label>\n  aria-label attribute does not exist or is empty\n  aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty\n  Element has no title attribute\n  Element has no placeholder attribute\n  Element's default semantics were",
+            "html": "<input type=\"checkbox\" style=\"\">"
+          }
+        ],
+        "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/label?application=axeAPI"
+      },
+      "source": "objective"
+    },
+    {
+      "id": "axe-critical",
+      "severity": "critical",
+      "category": "accessibility",
+      "title": "axe: Select element must have an accessible name",
+      "message": "select-name @ mobile-390 (1 node(s))",
+      "evidence": {
+        "rule": "select-name",
+        "viewport": "mobile-390",
+        "nodes": [
+          {
+            "target": [
+              "select"
+            ],
+            "impact": "critical",
+            "failureSummary": "Fix any of the following:\n  Element does not have an implicit (wrapped) <label>\n  Element does not have an explicit <label>\n  aria-label attribute does not exist or is empty\n  aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty\n  Element has no title attribute\n  Element's default semantics were not overridden with role=\"none\" or rol",
+            "html": "<select><option>All statuses</option><option>Open</option><option>In progress</option><option>Done</option></select>"
+          }
+        ],
+        "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/select-name?application=axeAPI"
+      },
+      "source": "objective"
+    },
+    {
+      "id": "axe-critical",
+      "severity": "critical",
+      "category": "accessibility",
+      "title": "axe: Form elements must have labels",
+      "message": "label @ tablet-768 (4 node(s))",
+      "evidence": {
+        "rule": "label",
+        "viewport": "tablet-768",
+        "nodes": [
+          {
+            "target": [
+              "tr:nth-child(1) > td:nth-child(1) > input[type=\"checkbox\"]"
+            ],
+            "impact": "critical",
+            "failureSummary": "Fix any of the following:\n  Element does not have an implicit (wrapped) <label>\n  Element does not have an explicit <label>\n  aria-label attribute does not exist or is empty\n  aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty\n  Element has no title attribute\n  Element has no placeholder attribute\n  Element's default semantics were",
+            "html": "<input type=\"checkbox\" style=\"\">"
+          },
+          {
+            "target": [
+              "tr:nth-child(2) > td:nth-child(1) > input[type=\"checkbox\"]"
+            ],
+            "impact": "critical",
+            "failureSummary": "Fix any of the following:\n  Element does not have an implicit (wrapped) <label>\n  Element does not have an explicit <label>\n  aria-label attribute does not exist or is empty\n  aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty\n  Element has no title attribute\n  Element has no placeholder attribute\n  Element's default semantics were",
+            "html": "<input type=\"checkbox\" style=\"\">"
+          },
+          {
+            "target": [
+              "tr:nth-child(3) > td:nth-child(1) > input[type=\"checkbox\"]"
+            ],
+            "impact": "critical",
+            "failureSummary": "Fix any of the following:\n  Element does not have an implicit (wrapped) <label>\n  Element does not have an explicit <label>\n  aria-label attribute does not exist or is empty\n  aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty\n  Element has no title attribute\n  Element has no placeholder attribute\n  Element's default semantics were",
+            "html": "<input type=\"checkbox\" style=\"\">"
+          },
+          {
+            "target": [
+              "tr:nth-child(4) > td:nth-child(1) > input[type=\"checkbox\"]"
+            ],
+            "impact": "critical",
+            "failureSummary": "Fix any of the following:\n  Element does not have an implicit (wrapped) <label>\n  Element does not have an explicit <label>\n  aria-label attribute does not exist or is empty\n  aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty\n  Element has no title attribute\n  Element has no placeholder attribute\n  Element's default semantics were",
+            "html": "<input type=\"checkbox\" style=\"\">"
+          }
+        ],
+        "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/label?application=axeAPI"
+      },
+      "source": "objective"
+    },
+    {
+      "id": "axe-critical",
+      "severity": "critical",
+      "category": "accessibility",
+      "title": "axe: Select element must have an accessible name",
+      "message": "select-name @ tablet-768 (1 node(s))",
+      "evidence": {
+        "rule": "select-name",
+        "viewport": "tablet-768",
+        "nodes": [
+          {
+            "target": [
+              "select"
+            ],
+            "impact": "critical",
+            "failureSummary": "Fix any of the following:\n  Element does not have an implicit (wrapped) <label>\n  Element does not have an explicit <label>\n  aria-label attribute does not exist or is empty\n  aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty\n  Element has no title attribute\n  Element's default semantics were not overridden with role=\"none\" or rol",
+            "html": "<select><option>All statuses</option><option>Open</option><option>In progress</option><option>Done</option></select>"
+          }
+        ],
+        "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/select-name?application=axeAPI"
+      },
+      "source": "objective"
+    },
+    {
+      "id": "axe-critical",
+      "severity": "critical",
+      "category": "accessibility",
+      "title": "axe: Form elements must have labels",
+      "message": "label @ desktop-1440 (4 node(s))",
+      "evidence": {
+        "rule": "label",
+        "viewport": "desktop-1440",
+        "nodes": [
+          {
+            "target": [
+              "tr:nth-child(1) > td:nth-child(1) > input[type=\"checkbox\"]"
+            ],
+            "impact": "critical",
+            "failureSummary": "Fix any of the following:\n  Element does not have an implicit (wrapped) <label>\n  Element does not have an explicit <label>\n  aria-label attribute does not exist or is empty\n  aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty\n  Element has no title attribute\n  Element has no placeholder attribute\n  Element's default semantics were",
+            "html": "<input type=\"checkbox\" style=\"\">"
+          },
+          {
+            "target": [
+              "tr:nth-child(2) > td:nth-child(1) > input[type=\"checkbox\"]"
+            ],
+            "impact": "critical",
+            "failureSummary": "Fix any of the following:\n  Element does not have an implicit (wrapped) <label>\n  Element does not have an explicit <label>\n  aria-label attribute does not exist or is empty\n  aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty\n  Element has no title attribute\n  Element has no placeholder attribute\n  Element's default semantics were",
+            "html": "<input type=\"checkbox\" style=\"\">"
+          },
+          {
+            "target": [
+              "tr:nth-child(3) > td:nth-child(1) > input[type=\"checkbox\"]"
+            ],
+            "impact": "critical",
+            "failureSummary": "Fix any of the following:\n  Element does not have an implicit (wrapped) <label>\n  Element does not have an explicit <label>\n  aria-label attribute does not exist or is empty\n  aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty\n  Element has no title attribute\n  Element has no placeholder attribute\n  Element's default semantics were",
+            "html": "<input type=\"checkbox\" style=\"\">"
+          },
+          {
+            "target": [
+              "tr:nth-child(4) > td:nth-child(1) > input[type=\"checkbox\"]"
+            ],
+            "impact": "critical",
+            "failureSummary": "Fix any of the following:\n  Element does not have an implicit (wrapped) <label>\n  Element does not have an explicit <label>\n  aria-label attribute does not exist or is empty\n  aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty\n  Element has no title attribute\n  Element has no placeholder attribute\n  Element's default semantics were",
+            "html": "<input type=\"checkbox\" style=\"\">"
+          }
+        ],
+        "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/label?application=axeAPI"
+      },
+      "source": "objective"
+    },
+    {
+      "id": "axe-critical",
+      "severity": "critical",
+      "category": "accessibility",
+      "title": "axe: Select element must have an accessible name",
+      "message": "select-name @ desktop-1440 (1 node(s))",
+      "evidence": {
+        "rule": "select-name",
+        "viewport": "desktop-1440",
+        "nodes": [
+          {
+            "target": [
+              "select"
+            ],
+            "impact": "critical",
+            "failureSummary": "Fix any of the following:\n  Element does not have an implicit (wrapped) <label>\n  Element does not have an explicit <label>\n  aria-label attribute does not exist or is empty\n  aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty\n  Element has no title attribute\n  Element's default semantics were not overridden with role=\"none\" or rol",
+            "html": "<select><option>All statuses</option><option>Open</option><option>In progress</option><option>Done</option></select>"
+          }
+        ],
+        "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/select-name?application=axeAPI"
+      },
+      "source": "objective"
+    },
+    {
+      "id": "axe-serious",
+      "severity": "high",
+      "category": "accessibility",
+      "title": "axe: Elements must meet minimum color contrast ratio thresholds",
+      "message": "color-contrast @ mobile-390 (1 node(s))",
+      "evidence": {
+        "rule": "color-contrast",
+        "viewport": "mobile-390",
+        "nodes": [
+          {
+            "target": [
+              "th:nth-child(6)"
+            ],
+            "impact": "serious",
+            "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 2.53 (foreground color: #9ca3af, background color: #ffffff, font size: 9.0pt (12px), font weight: bold). Expected contrast ratio of 4.5:1",
+            "html": "<th>Updated</th>"
+          }
+        ],
+        "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/color-contrast?application=axeAPI"
+      },
+      "source": "objective"
+    },
+    {
+      "id": "horizontal-overflow",
+      "severity": "high",
+      "category": "layout",
+      "title": "横向溢出 @ [object Object]",
+      "message": "页面宽度 432px，超出视口 42px",
+      "evidence": [
+        {
+          "tag": "table",
+          "cls": "",
+          "left": 48,
+          "right": 432,
+          "width": 384
+        },
+        {
+          "tag": "thead",
+          "cls": "",
+          "left": 48,
+          "right": 432,
+          "width": 384
+        },
+        {
+          "tag": "tr",
+          "cls": "",
+          "left": 48,
+          "right": 432,
+          "width": 384
+        },
+        {
+          "tag": "th",
+          "cls": "",
+          "left": 368,
+          "right": 432,
+          "width": 64
+        },
+        {
+          "tag": "tbody",
+          "cls": "",
+          "left": 48,
+          "right": 432,
+          "width": 384
+        },
+        {
+          "tag": "tr",
+          "cls": "",
+          "left": 48,
+          "right": 432,
+          "width": 384
+        },
+        {
+          "tag": "td",
+          "cls": "",
+          "left": 368,
+          "right": 432,
+          "width": 64
+        },
+        {
+          "tag": "tr",
+          "cls": "",
+          "left": 48,
+          "right": 432,
+          "width": 384
+        }
+      ],
+      "source": "objective"
+    },
+    {
+      "id": "inputs-without-label",
+      "severity": "high",
+      "category": "accessibility",
+      "title": "表单控件缺少标签 @ [object Object]",
+      "message": "6 个输入控件没有关联 label/aria-label",
+      "evidence": null,
+      "source": "objective"
+    },
+    {
+      "id": "inputs-without-label",
+      "severity": "high",
+      "category": "accessibility",
+      "title": "表单控件缺少标签 @ [object Object]",
+      "message": "6 个输入控件没有关联 label/aria-label",
+      "evidence": null,
+      "source": "objective"
+    },
+    {
+      "id": "inputs-without-label",
+      "severity": "high",
+      "category": "accessibility",
+      "title": "表单控件缺少标签 @ [object Object]",
+      "message": "6 个输入控件没有关联 label/aria-label",
+      "evidence": null,
+      "source": "objective"
+    },
+    {
+      "id": "axe-moderate",
+      "severity": "medium",
+      "category": "accessibility",
+      "title": "axe: Heading levels should only increase by one",
+      "message": "heading-order @ mobile-390 (1 node(s))",
+      "evidence": {
+        "rule": "heading-order",
+        "viewport": "mobile-390",
+        "nodes": [
+          {
+            "target": [
+              ".stat:nth-child(1) > h3"
+            ],
+            "impact": "moderate",
+            "failureSummary": "Fix any of the following:\n  Heading order invalid",
+            "html": "<h3>Open Tasks</h3>"
+          }
+        ],
+        "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/heading-order?application=axeAPI"
+      },
+      "source": "objective"
+    },
+    {
+      "id": "axe-moderate",
+      "severity": "medium",
+      "category": "accessibility",
+      "title": "axe: Document should have one main landmark",
+      "message": "landmark-one-main @ mobile-390 (1 node(s))",
+      "evidence": {
+        "rule": "landmark-one-main",
+        "viewport": "mobile-390",
+        "nodes": [
+          {
+            "target": [
+              "html"
+            ],
+            "impact": "moderate",
+            "failureSummary": "Fix all of the following:\n  Document does not have a main landmark",
+            "html": "<html lang=\"en\">"
+          }
+        ],
+        "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/landmark-one-main?application=axeAPI"
+      },
+      "source": "objective"
+    },
+    {
+      "id": "axe-moderate",
+      "severity": "medium",
+      "category": "accessibility",
+      "title": "axe: All page content should be contained by landmarks",
+      "message": "region @ mobile-390 (6 node(s))",
+      "evidence": {
+        "rule": "region",
+        "viewport": "mobile-390",
+        "nodes": [
+          {
+            "target": [
+              ".stats"
+            ],
+            "impact": "moderate",
+            "failureSummary": "Fix any of the following:\n  Some page content is not contained by landmarks",
+            "html": "<section class=\"stats\">"
+          },
+          {
+            "target": [
+              "h2"
+            ],
+            "impact": "moderate",
+            "failureSummary": "Fix any of the following:\n  Some page content is not contained by landmarks",
+            "html": "<h2>Tasks</h2>"
+          },
+          {
+            "target": [
+              "select"
+            ],
+            "impact": "moderate",
+            "failureSummary": "Fix any of the following:\n  Some page content is not contained by landmarks",
+            "html": "<select><option>All statuses</option><option>Open</option><option>In progress</option><option>Done</option></select>"
+          },
+          {
+            "target": [
+              "input[placeholder=\"Search tasks\"]"
+            ],
+            "impact": "moderate",
+            "failureSummary": "Fix any of the following:\n  Some page content is not contained by landmarks",
+            "html": "<input placeholder=\"Search tasks\" style=\"\">"
+          },
+          {
+            "target": [
+              "table"
+            ],
+            "impact": "moderate",
+            "failureSummary": "Fix any of the following:\n  Some page content is not contained by landmarks",
+            "html": "<table>"
+          },
+          {
+            "target": [
+              ".footer"
+            ],
+            "impact": "moderate",
+            "failureSummary": "Fix any of the following:\n  Some page content is not contained by landmarks",
+            "html": "<div class=\"footer\">Showing 4 of 45 tasks</div>"
+          }
+        ],
+        "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/region?application=axeAPI"
+      },
+      "source": "objective"
+    },
+    {
+      "id": "axe-moderate",
+      "severity": "medium",
+      "category": "accessibility",
+      "title": "axe: Heading levels should only increase by one",
+      "message": "heading-order @ tablet-768 (1 node(s))",
+      "evidence": {
+        "rule": "heading-order",
+        "viewport": "tablet-768",
+        "nodes": [
+          {
+            "target": [
+              ".stat:nth-child(1) > h3"
+            ],
+            "impact": "moderate",
+            "failureSummary": "Fix any of the following:\n  Heading order invalid",
+            "html": "<h3>Open Tasks</h3>"
+          }
+        ],
+        "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/heading-order?application=axeAPI"
+      },
+      "source": "objective"
+    },
+    {
+      "id": "axe-moderate",
+      "severity": "medium",
+      "category": "accessibility",
+      "title": "axe: Document should have one main landmark",
+      "message": "landmark-one-main @ tablet-768 (1 node(s))",
+      "evidence": {
+        "rule": "landmark-one-main",
+        "viewport": "tablet-768",
+        "nodes": [
+          {
+            "target": [
+              "html"
+            ],
+            "impact": "moderate",
+            "failureSummary": "Fix all of the following:\n  Document does not have a main landmark",
+            "html": "<html lang=\"en\">"
+          }
+        ],
+        "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/landmark-one-main?application=axeAPI"
+      },
+      "source": "objective"
+    },
+    {
+      "id": "axe-moderate",
+      "severity": "medium",
+      "category": "accessibility",
+      "title": "axe: All page content should be contained by landmarks",
+      "message": "region @ tablet-768 (6 node(s))",
+      "evidence": {
+        "rule": "region",
+        "viewport": "tablet-768",
+        "nodes": [
+          {
+            "target": [
+              ".stats"
+            ],
+            "impact": "moderate",
+            "failureSummary": "Fix any of the following:\n  Some page content is not contained by landmarks",
+            "html": "<section class=\"stats\">"
+          },
+          {
+            "target": [
+              "h2"
+            ],
+            "impact": "moderate",
+            "failureSummary": "Fix any of the following:\n  Some page content is not contained by landmarks",
+            "html": "<h2>Tasks</h2>"
+          },
+          {
+            "target": [
+              "select"
+            ],
+            "impact": "moderate",
+            "failureSummary": "Fix any of the following:\n  Some page content is not contained by landmarks",
+            "html": "<select><option>All statuses</option><option>Open</option><option>In progress</option><option>Done</option></select>"
+          },
+          {
+            "target": [
+              "input[placeholder=\"Search tasks\"]"
+            ],
+            "impact": "moderate",
+            "failureSummary": "Fix any of the following:\n  Some page content is not contained by landmarks",
+            "html": "<input placeholder=\"Search tasks\" style=\"\">"
+          },
+          {
+            "target": [
+              "table"
+            ],
+            "impact": "moderate",
+            "failureSummary": "Fix any of the following:\n  Some page content is not contained by landmarks",
+            "html": "<table>"
+          },
+          {
+            "target": [
+              ".footer"
+            ],
+            "impact": "moderate",
+            "failureSummary": "Fix any of the following:\n  Some page content is not contained by landmarks",
+            "html": "<div class=\"footer\">Showing 4 of 45 tasks</div>"
+          }
+        ],
+        "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/region?application=axeAPI"
+      },
+      "source": "objective"
+    },
+    {
+      "id": "axe-moderate",
+      "severity": "medium",
+      "category": "accessibility",
+      "title": "axe: Heading levels should only increase by one",
+      "message": "heading-order @ desktop-1440 (1 node(s))",
+      "evidence": {
+        "rule": "heading-order",
+        "viewport": "desktop-1440",
+        "nodes": [
+          {
+            "target": [
+              ".stat:nth-child(1) > h3"
+            ],
+            "impact": "moderate",
+            "failureSummary": "Fix any of the following:\n  Heading order invalid",
+            "html": "<h3>Open Tasks</h3>"
+          }
+        ],
+        "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/heading-order?application=axeAPI"
+      },
+      "source": "objective"
+    },
+    {
+      "id": "axe-moderate",
+      "severity": "medium",
+      "category": "accessibility",
+      "title": "axe: Document should have one main landmark",
+      "message": "landmark-one-main @ desktop-1440 (1 node(s))",
+      "evidence": {
+        "rule": "landmark-one-main",
+        "viewport": "desktop-1440",
+        "nodes": [
+          {
+            "target": [
+              "html"
+            ],
+            "impact": "moderate",
+            "failureSummary": "Fix all of the following:\n  Document does not have a main landmark",
+            "html": "<html lang=\"en\">"
+          }
+        ],
+        "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/landmark-one-main?application=axeAPI"
+      },
+      "source": "objective"
+    },
+    {
+      "id": "axe-moderate",
+      "severity": "medium",
+      "category": "accessibility",
+      "title": "axe: All page content should be contained by landmarks",
+      "message": "region @ desktop-1440 (6 node(s))",
+      "evidence": {
+        "rule": "region",
+        "viewport": "desktop-1440",
+        "nodes": [
+          {
+            "target": [
+              ".stats"
+            ],
+            "impact": "moderate",
+            "failureSummary": "Fix any of the following:\n  Some page content is not contained by landmarks",
+            "html": "<section class=\"stats\">"
+          },
+          {
+            "target": [
+              "h2"
+            ],
+            "impact": "moderate",
+            "failureSummary": "Fix any of the following:\n  Some page content is not contained by landmarks",
+            "html": "<h2>Tasks</h2>"
+          },
+          {
+            "target": [
+              "select"
+            ],
+            "impact": "moderate",
+            "failureSummary": "Fix any of the following:\n  Some page content is not contained by landmarks",
+            "html": "<select><option>All statuses</option><option>Open</option><option>In progress</option><option>Done</option></select>"
+          },
+          {
+            "target": [
+              "input[placeholder=\"Search tasks\"]"
+            ],
+            "impact": "moderate",
+            "failureSummary": "Fix any of the following:\n  Some page content is not contained by landmarks",
+            "html": "<input placeholder=\"Search tasks\" style=\"\">"
+          },
+          {
+            "target": [
+              "table"
+            ],
+            "impact": "moderate",
+            "failureSummary": "Fix any of the following:\n  Some page content is not contained by landmarks",
+            "html": "<table>"
+          },
+          {
+            "target": [
+              ".footer"
+            ],
+            "impact": "moderate",
+            "failureSummary": "Fix any of the following:\n  Some page content is not contained by landmarks",
+            "html": "<div class=\"footer\">Showing 4 of 45 tasks</div>"
+          }
+        ],
+        "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/region?application=axeAPI"
+      },
+      "source": "objective"
+    },
+    {
+      "id": "heading-skip",
+      "severity": "medium",
+      "category": "accessibility",
+      "title": "标题层级跳跃 @ [object Object]",
+      "message": "存在 hN → hN+2 及以上的跳级",
+      "evidence": null,
+      "source": "objective"
+    },
+    {
+      "id": "heading-skip",
+      "severity": "medium",
+      "category": "accessibility",
+      "title": "标题层级跳跃 @ [object Object]",
+      "message": "存在 hN → hN+2 及以上的跳级",
+      "evidence": null,
+      "source": "objective"
+    },
+    {
+      "id": "heading-skip",
+      "severity": "medium",
+      "category": "accessibility",
+      "title": "标题层级跳跃 @ [object Object]",
+      "message": "存在 hN → hN+2 及以上的跳级",
+      "evidence": null,
+      "source": "objective"
+    },
+    {
+      "id": "side-tab",
+      "severity": "medium",
+      "category": "ai-antipattern",
+      "title": "Side-tab accent border",
+      "message": "A bar down one side of a rounded box. Use a full border, a background tint, or a leading icon or label instead.",
+      "evidence": {
+        "file": "<PDE_HOME>/tests/fixtures/experiment/baseline/index.html",
+        "line": 43,
+        "snippet": "border-left: 6px + border-radius: 24px"
+      },
+      "source": "objective"
+    },
+    {
+      "id": "side-tab",
+      "severity": "medium",
+      "category": "ai-antipattern",
+      "title": "Side-tab accent border",
+      "message": "A bar down one side of a rounded box. Use a full border, a background tint, or a leading icon or label instead.",
+      "evidence": {
+        "file": "<PDE_HOME>/tests/fixtures/experiment/baseline/index.html",
+        "line": 44,
+        "snippet": "border-left: 6px + border-radius: 24px"
+      },
+      "source": "objective"
+    },
+    {
+      "id": "side-tab",
+      "severity": "medium",
+      "category": "ai-antipattern",
+      "title": "Side-tab accent border",
+      "message": "A bar down one side of a rounded box. Use a full border, a background tint, or a leading icon or label instead.",
+      "evidence": {
+        "file": "<PDE_HOME>/tests/fixtures/experiment/baseline/index.html",
+        "line": 45,
+        "snippet": "border-left: 6px + border-radius: 24px"
+      },
+      "source": "objective"
+    },
+    {
+      "id": "gradient-text",
+      "severity": "medium",
+      "category": "ai-antipattern",
+      "title": "Gradient text",
+      "message": "Gradient text is decorative rather than meaningful — a common AI tell, especially on headings and metrics. Use solid colors for text.",
+      "evidence": {
+        "file": "<PDE_HOME>/tests/fixtures/experiment/baseline/index.html",
+        "line": 37,
+        "snippet": "background-clip: text + gradient"
+      },
+      "source": "objective"
+    },
+    {
+      "id": "low-contrast",
+      "severity": "medium",
+      "category": "ai-antipattern",
+      "title": "Low contrast text",
+      "message": "Text does not meet WCAG AA contrast requirements (4.5:1 for body, 3:1 for large text). Increase the contrast between text and background.",
+      "evidence": {
+        "file": "<PDE_HOME>/tests/fixtures/experiment/baseline/index.html",
+        "line": 38,
+        "snippet": "3.0:1 (need 4.5:1) — text #e0e7ff on #667eea (gradient on body)"
+      },
+      "source": "objective"
+    },
+    {
+      "id": "low-contrast",
+      "severity": "medium",
+      "category": "ai-antipattern",
+      "title": "Low contrast text",
+      "message": "Text does not meet WCAG AA contrast requirements (4.5:1 for body, 3:1 for large text). Increase the contrast between text and background.",
+      "evidence": {
+        "file": "<PDE_HOME>/tests/fixtures/experiment/baseline/index.html",
+        "line": 43,
+        "snippet": "3.9:1 (need 4.5:1) — text #6b7280 on #eae4f1 (gradient on body) (and 2 more)"
+      },
+      "source": "objective"
+    },
+    {
+      "id": "ai-color-palette",
+      "severity": "medium",
+      "category": "ai-antipattern",
+      "title": "AI color palette",
+      "message": "Purple/violet gradients and cyan-on-dark are the most recognizable tells of AI-generated UIs. A gradient in one of those hues is the tell on its own; flat neon ink on a dark ground is charged once a second tell hue joins it. Choose a distinctive, intentional palette.",
+      "evidence": {
+        "file": "<PDE_HOME>/tests/fixtures/experiment/baseline/index.html",
+        "line": 43,
+        "snippet": "Purple/violet text (#4c1d95) on heading"
+      },
+      "source": "objective"
+    },
+    {
+      "id": "ai-color-palette",
+      "severity": "medium",
+      "category": "ai-antipattern",
+      "title": "AI color palette",
+      "message": "Purple/violet gradients and cyan-on-dark are the most recognizable tells of AI-generated UIs. A gradient in one of those hues is the tell on its own; flat neon ink on a dark ground is charged once a second tell hue joins it. Choose a distinctive, intentional palette.",
+      "evidence": {
+        "file": "<PDE_HOME>/tests/fixtures/experiment/baseline/index.html",
+        "line": 44,
+        "snippet": "Purple/violet text (#4c1d95) on heading"
+      },
+      "source": "objective"
+    },
+    {
+      "id": "ai-color-palette",
+      "severity": "medium",
+      "category": "ai-antipattern",
+      "title": "AI color palette",
+      "message": "Purple/violet gradients and cyan-on-dark are the most recognizable tells of AI-generated UIs. A gradient in one of those hues is the tell on its own; flat neon ink on a dark ground is charged once a second tell hue joins it. Choose a distinctive, intentional palette.",
+      "evidence": {
+        "file": "<PDE_HOME>/tests/fixtures/experiment/baseline/index.html",
+        "line": 45,
+        "snippet": "Purple/violet text (#4c1d95) on heading"
+      },
+      "source": "objective"
+    },
+    {
+      "id": "low-contrast",
+      "severity": "medium",
+      "category": "ai-antipattern",
+      "title": "Low contrast text",
+      "message": "Text does not meet WCAG AA contrast requirements (4.5:1 for body, 3:1 for large text). Increase the contrast between text and background.",
+      "evidence": {
+        "file": "<PDE_HOME>/tests/fixtures/experiment/baseline/index.html",
+        "line": 55,
+        "snippet": "2.2:1 (need 4.5:1) — text #9ca3af on #f1edf6 (gradient on body) (and 9 more)"
+      },
+      "source": "objective"
+    },
+    {
+      "id": "overused-font",
+      "severity": "medium",
+      "category": "ai-antipattern",
+      "title": "Overused font",
+      "message": "Inter, Roboto, Fraunces, Geist, Plus Jakarta Sans, and Space Grotesk are used on so many sites they no longer feel distinctive. Each new wave of AI-generated UIs converges on the same handful of faces. Choose a face that gives your interface personality.",
+      "evidence": {
+        "file": "<PDE_HOME>/tests/fixtures/experiment/baseline/index.html",
+        "line": 0,
+        "snippet": "Primary font: inter"
+      },
+      "source": "objective"
+    },
+    {
+      "id": "skipped-heading",
+      "severity": "medium",
+      "category": "ai-antipattern",
+      "title": "Skipped heading level",
+      "message": "Heading levels should not skip (e.g. h1 then h3 with no h2). Screen readers use heading hierarchy for navigation. Skipping levels breaks the document outline.",
+      "evidence": {
+        "file": "<PDE_HOME>/tests/fixtures/experiment/baseline/index.html",
+        "line": 0,
+        "snippet": "<h1> \"Sprint 24 Dashboard\" followed by <h3> \"Open Tasks\" (missing h2)"
+      },
+      "source": "objective"
+    },
+    {
+      "id": "ai-color-palette",
+      "severity": "medium",
+      "category": "ai-antipattern",
+      "title": "AI color palette",
+      "message": "Purple/violet gradients and cyan-on-dark are the most recognizable tells of AI-generated UIs. A gradient in one of those hues is the tell on its own; flat neon ink on a dark ground is charged once a second tell hue joins it. Choose a distinctive, intentional palette.",
+      "evidence": {
+        "file": "<PDE_HOME>/tests/fixtures/experiment/baseline/index.html",
+        "line": 0,
+        "snippet": "Purple/violet accent colors detected"
+      },
+      "source": "objective"
+    },
+    {
+      "id": "gradient-text",
+      "severity": "medium",
+      "category": "ai-antipattern",
+      "title": "Gradient text",
+      "message": "Gradient text is decorative rather than meaningful — a common AI tell, especially on headings and metrics. Use solid colors for text.",
+      "evidence": {
+        "file": "<PDE_HOME>/tests/fixtures/experiment/baseline/index.html",
+        "line": 0,
+        "snippet": "background-clip: text + gradient"
+      },
+      "source": "objective"
+    },
+    {
+      "id": "marketing-buzzword",
+      "severity": "medium",
+      "category": "ai-antipattern",
+      "title": "Marketing buzzword",
+      "message": "Generic SaaS phrases (streamline / empower / supercharge / world-class / enterprise-grade / next-generation / cutting-edge / etc) are instant AI tells. Pick a specific verb and noun that says what the product literally does.",
+      "evidence": {
+        "file": "<PDE_HOME>/tests/fixtures/experiment/baseline/index.html",
+        "line": 0,
+        "snippet": "1 buzzword phrase: \"AI-powered next-generation task manage\""
+      },
+      "source": "objective"
+    },
+    {
+      "id": "purple-gradient",
+      "severity": "medium",
+      "category": "static",
+      "title": "Purple/violet gradient detected",
+      "message": "",
+      "evidence": null,
+      "source": "objective"
+    },
+    {
+      "id": "glassmorphism",
+      "severity": "medium",
+      "category": "static",
+      "title": "backdrop-filter blur (glassmorphism) used; verify it serves a purpose",
+      "message": "",
+      "evidence": null,
+      "source": "objective"
+    },
+    {
+      "id": "axe-minor",
+      "severity": "low",
+      "category": "accessibility",
+      "title": "axe: Table header text should not be empty",
+      "message": "empty-table-header @ mobile-390 (1 node(s))",
+      "evidence": {
+        "rule": "empty-table-header",
+        "viewport": "mobile-390",
+        "nodes": [
+          {
+            "target": [
+              "th:nth-child(1)"
+            ],
+            "impact": "minor",
+            "failureSummary": "Fix any of the following:\n  Element does not have text that is visible to screen readers\n  Element's default semantics were not overridden with role=\"none\" or role=\"presentation\"",
+            "html": "<th></th>"
+          }
+        ],
+        "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/empty-table-header?application=axeAPI"
+      },
+      "source": "objective"
+    },
+    {
+      "id": "axe-minor",
+      "severity": "low",
+      "category": "accessibility",
+      "title": "axe: Table header text should not be empty",
+      "message": "empty-table-header @ tablet-768 (1 node(s))",
+      "evidence": {
+        "rule": "empty-table-header",
+        "viewport": "tablet-768",
+        "nodes": [
+          {
+            "target": [
+              "th:nth-child(1)"
+            ],
+            "impact": "minor",
+            "failureSummary": "Fix any of the following:\n  Element does not have text that is visible to screen readers\n  Element's default semantics were not overridden with role=\"none\" or role=\"presentation\"",
+            "html": "<th></th>"
+          }
+        ],
+        "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/empty-table-header?application=axeAPI"
+      },
+      "source": "objective"
+    },
+    {
+      "id": "axe-minor",
+      "severity": "low",
+      "category": "accessibility",
+      "title": "axe: Table header text should not be empty",
+      "message": "empty-table-header @ desktop-1440 (1 node(s))",
+      "evidence": {
+        "rule": "empty-table-header",
+        "viewport": "desktop-1440",
+        "nodes": [
+          {
+            "target": [
+              "th:nth-child(1)"
+            ],
+            "impact": "minor",
+            "failureSummary": "Fix any of the following:\n  Element does not have text that is visible to screen readers\n  Element's default semantics were not overridden with role=\"none\" or role=\"presentation\"",
+            "html": "<th></th>"
+          }
+        ],
+        "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/empty-table-header?application=axeAPI"
+      },
+      "source": "objective"
+    },
+    {
+      "id": "pill-radius",
+      "severity": "low",
+      "category": "static",
+      "title": "Pill radius (999px) used; check overuse of capsule shapes",
+      "message": "",
+      "evidence": null,
+      "source": "objective"
+    },
+    {
+      "id": "emoji-as-icon",
+      "severity": "low",
+      "category": "static",
+      "title": "Emoji characters present; ensure they are not used as UI icons",
+      "message": "",
+      "evidence": null,
+      "source": "objective"
+    }
+  ],
+  "evidence": {
+    "screenshots": [
+      {
+        "name": "mobile-390",
+        "path": "<PDE_HOME>/docs/evidence/experiment/baseline/mobile-390.png",
+        "width": 390,
+        "height": 844,
+        "bytes": 223792
+      },
+      {
+        "name": "tablet-768",
+        "path": "<PDE_HOME>/docs/evidence/experiment/baseline/tablet-768.png",
+        "width": 768,
+        "height": 1024,
+        "bytes": 220191
+      },
+      {
+        "name": "desktop-1440",
+        "path": "<PDE_HOME>/docs/evidence/experiment/baseline/desktop.png",
+        "width": 1440,
+        "height": 900,
+        "bytes": 357177
+      }
+    ],
+    "metrics": [
+      {
+        "viewport": {
+          "width": 390,
+          "height": 844
+        },
+        "document": {
+          "width": 432,
+          "height": 1420
+        },
+        "horizontal_overflow": 42,
+        "overflowing_elements": [
+          {
+            "tag": "table",
+            "cls": "",
+            "left": 48,
+            "right": 432,
+            "width": 384
+          },
+          {
+            "tag": "thead",
+            "cls": "",
+            "left": 48,
+            "right": 432,
+            "width": 384
+          },
+          {
+            "tag": "tr",
+            "cls": "",
+            "left": 48,
+            "right": 432,
+            "width": 384
+          },
+          {
+            "tag": "th",
+            "cls": "",
+            "left": 368,
+            "right": 432,
+            "width": 64
+          },
+          {
+            "tag": "tbody",
+            "cls": "",
+            "left": 48,
+            "right": 432,
+            "width": 384
+          },
+          {
+            "tag": "tr",
+            "cls": "",
+            "left": 48,
+            "right": 432,
+            "width": 384
+          },
+          {
+            "tag": "td",
+            "cls": "",
+            "left": 368,
+            "right": 432,
+            "width": 64
+          },
+          {
+            "tag": "tr",
+            "cls": "",
+            "left": 48,
+            "right": 432,
+            "width": 384
+          }
+        ],
+        "headings_count": 5,
+        "h1_count": 1,
+        "heading_skips": 1,
+        "images_total": 0,
+        "images_missing_alt": 0,
+        "images_without_dimensions": 0,
+        "interactive_total": 2,
+        "tiny_targets": [],
+        "controls_without_accessible_name": [],
+        "inputs_without_label": 6,
+        "tiny_text_count": 0,
+        "card_like_elements": 12,
+        "gradient_text_usage": false,
+        "pill_radius_usage": true,
+        "css_rule_estimate": 2827
+      },
+      {
+        "viewport": {
+          "width": 768,
+          "height": 1024
+        },
+        "document": {
+          "width": 768,
+          "height": 1024
+        },
+        "horizontal_overflow": 0,
+        "overflowing_elements": [],
+        "headings_count": 5,
+        "h1_count": 1,
+        "heading_skips": 1,
+        "images_total": 0,
+        "images_missing_alt": 0,
+        "images_without_dimensions": 0,
+        "interactive_total": 2,
+        "tiny_targets": [],
+        "controls_without_accessible_name": [],
+        "inputs_without_label": 6,
+        "tiny_text_count": 0,
+        "card_like_elements": 12,
+        "gradient_text_usage": false,
+        "pill_radius_usage": true,
+        "css_rule_estimate": 2827
+      },
+      {
+        "viewport": {
+          "width": 1440,
+          "height": 900
+        },
+        "document": {
+          "width": 1440,
+          "height": 972
+        },
+        "horizontal_overflow": 0,
+        "overflowing_elements": [],
+        "headings_count": 5,
+        "h1_count": 1,
+        "heading_skips": 1,
+        "images_total": 0,
+        "images_missing_alt": 0,
+        "images_without_dimensions": 0,
+        "interactive_total": 2,
+        "tiny_targets": [],
+        "controls_without_accessible_name": [],
+        "inputs_without_label": 6,
+        "tiny_text_count": 0,
+        "card_like_elements": 12,
+        "gradient_text_usage": false,
+        "pill_radius_usage": true,
+        "css_rule_estimate": 2827
+      }
+    ],
+    "axe": [
+      {
+        "viewport": "mobile-390",
+        "id": "color-contrast",
+        "impact": "serious",
+        "help": "Elements must meet minimum color contrast ratio thresholds",
+        "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/color-contrast?application=axeAPI",
+        "description": "Ensure the contrast between foreground and background colors meets WCAG 2 AA minimum contrast ratio thresholds",
+        "nodes": [
+          {
+            "target": [
+              "th:nth-child(6)"
+            ],
+            "impact": "serious",
+            "failureSummary": "Fix any of the following:\n  Element has insufficient color contrast of 2.53 (foreground color: #9ca3af, background color: #ffffff, font size: 9.0pt (12px), font weight: bold). Expected contrast ratio of 4.5:1",
+            "html": "<th>Updated</th>"
+          }
+        ],
+        "node_count": 1
+      },
+      {
+        "viewport": "mobile-390",
+        "id": "empty-table-header",
+        "impact": "minor",
+        "help": "Table header text should not be empty",
+        "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/empty-table-header?application=axeAPI",
+        "description": "Ensure table headers have discernible text",
+        "nodes": [
+          {
+            "target": [
+              "th:nth-child(1)"
+            ],
+            "impact": "minor",
+            "failureSummary": "Fix any of the following:\n  Element does not have text that is visible to screen readers\n  Element's default semantics were not overridden with role=\"none\" or role=\"presentation\"",
+            "html": "<th></th>"
+          }
+        ],
+        "node_count": 1
+      },
+      {
+        "viewport": "mobile-390",
+        "id": "heading-order",
+        "impact": "moderate",
+        "help": "Heading levels should only increase by one",
+        "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/heading-order?application=axeAPI",
+        "description": "Ensure the order of headings is semantically correct",
+        "nodes": [
+          {
+            "target": [
+              ".stat:nth-child(1) > h3"
+            ],
+            "impact": "moderate",
+            "failureSummary": "Fix any of the following:\n  Heading order invalid",
+            "html": "<h3>Open Tasks</h3>"
+          }
+        ],
+        "node_count": 1
+      },
+      {
+        "viewport": "mobile-390",
+        "id": "label",
+        "impact": "critical",
+        "help": "Form elements must have labels",
+        "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/label?application=axeAPI",
+        "description": "Ensure every form element has a label",
+        "nodes": [
+          {
+            "target": [
+              "tr:nth-child(1) > td:nth-child(1) > input[type=\"checkbox\"]"
+            ],
+            "impact": "critical",
+            "failureSummary": "Fix any of the following:\n  Element does not have an implicit (wrapped) <label>\n  Element does not have an explicit <label>\n  aria-label attribute does not exist or is empty\n  aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty\n  Element has no title attribute\n  Element has no placeholder attribute\n  Element's default semantics were",
+            "html": "<input type=\"checkbox\" style=\"\">"
+          },
+          {
+            "target": [
+              "tr:nth-child(2) > td:nth-child(1) > input[type=\"checkbox\"]"
+            ],
+            "impact": "critical",
+            "failureSummary": "Fix any of the following:\n  Element does not have an implicit (wrapped) <label>\n  Element does not have an explicit <label>\n  aria-label attribute does not exist or is empty\n  aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty\n  Element has no title attribute\n  Element has no placeholder attribute\n  Element's default semantics were",
+            "html": "<input type=\"checkbox\" style=\"\">"
+          },
+          {
+            "target": [
+              "tr:nth-child(3) > td:nth-child(1) > input[type=\"checkbox\"]"
+            ],
+            "impact": "critical",
+            "failureSummary": "Fix any of the following:\n  Element does not have an implicit (wrapped) <label>\n  Element does not have an explicit <label>\n  aria-label attribute does not exist or is empty\n  aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty\n  Element has no title attribute\n  Element has no placeholder attribute\n  Element's default semantics were",
+            "html": "<input type=\"checkbox\" style=\"\">"
+          },
+          {
+            "target": [
+              "tr:nth-child(4) > td:nth-child(1) > input[type=\"checkbox\"]"
+            ],
+            "impact": "critical",
+            "failureSummary": "Fix any of the following:\n  Element does not have an implicit (wrapped) <label>\n  Element does not have an explicit <label>\n  aria-label attribute does not exist or is empty\n  aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty\n  Element has no title attribute\n  Element has no placeholder attribute\n  Element's default semantics were",
+            "html": "<input type=\"checkbox\" style=\"\">"
+          }
+        ],
+        "node_count": 4
+      },
+      {
+        "viewport": "mobile-390",
+        "id": "landmark-one-main",
+        "impact": "moderate",
+        "help": "Document should have one main landmark",
+        "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/landmark-one-main?application=axeAPI",
+        "description": "Ensure the document has a main landmark",
+        "nodes": [
+          {
+            "target": [
+              "html"
+            ],
+            "impact": "moderate",
+            "failureSummary": "Fix all of the following:\n  Document does not have a main landmark",
+            "html": "<html lang=\"en\">"
+          }
+        ],
+        "node_count": 1
+      },
+      {
+        "viewport": "mobile-390",
+        "id": "region",
+        "impact": "moderate",
+        "help": "All page content should be contained by landmarks",
+        "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/region?application=axeAPI",
+        "description": "Ensure all page content is contained by landmarks",
+        "nodes": [
+          {
+            "target": [
+              ".stats"
+            ],
+            "impact": "moderate",
+            "failureSummary": "Fix any of the following:\n  Some page content is not contained by landmarks",
+            "html": "<section class=\"stats\">"
+          },
+          {
+            "target": [
+              "h2"
+            ],
+            "impact": "moderate",
+            "failureSummary": "Fix any of the following:\n  Some page content is not contained by landmarks",
+            "html": "<h2>Tasks</h2>"
+          },
+          {
+            "target": [
+              "select"
+            ],
+            "impact": "moderate",
+            "failureSummary": "Fix any of the following:\n  Some page content is not contained by landmarks",
+            "html": "<select><option>All statuses</option><option>Open</option><option>In progress</option><option>Done</option></select>"
+          },
+          {
+            "target": [
+              "input[placeholder=\"Search tasks\"]"
+            ],
+            "impact": "moderate",
+            "failureSummary": "Fix any of the following:\n  Some page content is not contained by landmarks",
+            "html": "<input placeholder=\"Search tasks\" style=\"\">"
+          },
+          {
+            "target": [
+              "table"
+            ],
+            "impact": "moderate",
+            "failureSummary": "Fix any of the following:\n  Some page content is not contained by landmarks",
+            "html": "<table>"
+          },
+          {
+            "target": [
+              ".footer"
+            ],
+            "impact": "moderate",
+            "failureSummary": "Fix any of the following:\n  Some page content is not contained by landmarks",
+            "html": "<div class=\"footer\">Showing 4 of 45 tasks</div>"
+          }
+        ],
+        "node_count": 6
+      },
+      {
+        "viewport": "mobile-390",
+        "id": "select-name",
+        "impact": "critical",
+        "help": "Select element must have an accessible name",
+        "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/select-name?application=axeAPI",
+        "description": "Ensure select element has an accessible name",
+        "nodes": [
+          {
+            "target": [
+              "select"
+            ],
+            "impact": "critical",
+            "failureSummary": "Fix any of the following:\n  Element does not have an implicit (wrapped) <label>\n  Element does not have an explicit <label>\n  aria-label attribute does not exist or is empty\n  aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty\n  Element has no title attribute\n  Element's default semantics were not overridden with role=\"none\" or rol",
+            "html": "<select><option>All statuses</option><option>Open</option><option>In progress</option><option>Done</option></select>"
+          }
+        ],
+        "node_count": 1
+      },
+      {
+        "viewport": "tablet-768",
+        "id": "empty-table-header",
+        "impact": "minor",
+        "help": "Table header text should not be empty",
+        "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/empty-table-header?application=axeAPI",
+        "description": "Ensure table headers have discernible text",
+        "nodes": [
+          {
+            "target": [
+              "th:nth-child(1)"
+            ],
+            "impact": "minor",
+            "failureSummary": "Fix any of the following:\n  Element does not have text that is visible to screen readers\n  Element's default semantics were not overridden with role=\"none\" or role=\"presentation\"",
+            "html": "<th></th>"
+          }
+        ],
+        "node_count": 1
+      },
+      {
+        "viewport": "tablet-768",
+        "id": "heading-order",
+        "impact": "moderate",
+        "help": "Heading levels should only increase by one",
+        "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/heading-order?application=axeAPI",
+        "description": "Ensure the order of headings is semantically correct",
+        "nodes": [
+          {
+            "target": [
+              ".stat:nth-child(1) > h3"
+            ],
+            "impact": "moderate",
+            "failureSummary": "Fix any of the following:\n  Heading order invalid",
+            "html": "<h3>Open Tasks</h3>"
+          }
+        ],
+        "node_count": 1
+      },
+      {
+        "viewport": "tablet-768",
+        "id": "label",
+        "impact": "critical",
+        "help": "Form elements must have labels",
+        "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/label?application=axeAPI",
+        "description": "Ensure every form element has a label",
+        "nodes": [
+          {
+            "target": [
+              "tr:nth-child(1) > td:nth-child(1) > input[type=\"checkbox\"]"
+            ],
+            "impact": "critical",
+            "failureSummary": "Fix any of the following:\n  Element does not have an implicit (wrapped) <label>\n  Element does not have an explicit <label>\n  aria-label attribute does not exist or is empty\n  aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty\n  Element has no title attribute\n  Element has no placeholder attribute\n  Element's default semantics were",
+            "html": "<input type=\"checkbox\" style=\"\">"
+          },
+          {
+            "target": [
+              "tr:nth-child(2) > td:nth-child(1) > input[type=\"checkbox\"]"
+            ],
+            "impact": "critical",
+            "failureSummary": "Fix any of the following:\n  Element does not have an implicit (wrapped) <label>\n  Element does not have an explicit <label>\n  aria-label attribute does not exist or is empty\n  aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty\n  Element has no title attribute\n  Element has no placeholder attribute\n  Element's default semantics were",
+            "html": "<input type=\"checkbox\" style=\"\">"
+          },
+          {
+            "target": [
+              "tr:nth-child(3) > td:nth-child(1) > input[type=\"checkbox\"]"
+            ],
+            "impact": "critical",
+            "failureSummary": "Fix any of the following:\n  Element does not have an implicit (wrapped) <label>\n  Element does not have an explicit <label>\n  aria-label attribute does not exist or is empty\n  aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty\n  Element has no title attribute\n  Element has no placeholder attribute\n  Element's default semantics were",
+            "html": "<input type=\"checkbox\" style=\"\">"
+          },
+          {
+            "target": [
+              "tr:nth-child(4) > td:nth-child(1) > input[type=\"checkbox\"]"
+            ],
+            "impact": "critical",
+            "failureSummary": "Fix any of the following:\n  Element does not have an implicit (wrapped) <label>\n  Element does not have an explicit <label>\n  aria-label attribute does not exist or is empty\n  aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty\n  Element has no title attribute\n  Element has no placeholder attribute\n  Element's default semantics were",
+            "html": "<input type=\"checkbox\" style=\"\">"
+          }
+        ],
+        "node_count": 4
+      },
+      {
+        "viewport": "tablet-768",
+        "id": "landmark-one-main",
+        "impact": "moderate",
+        "help": "Document should have one main landmark",
+        "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/landmark-one-main?application=axeAPI",
+        "description": "Ensure the document has a main landmark",
+        "nodes": [
+          {
+            "target": [
+              "html"
+            ],
+            "impact": "moderate",
+            "failureSummary": "Fix all of the following:\n  Document does not have a main landmark",
+            "html": "<html lang=\"en\">"
+          }
+        ],
+        "node_count": 1
+      },
+      {
+        "viewport": "tablet-768",
+        "id": "region",
+        "impact": "moderate",
+        "help": "All page content should be contained by landmarks",
+        "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/region?application=axeAPI",
+        "description": "Ensure all page content is contained by landmarks",
+        "nodes": [
+          {
+            "target": [
+              ".stats"
+            ],
+            "impact": "moderate",
+            "failureSummary": "Fix any of the following:\n  Some page content is not contained by landmarks",
+            "html": "<section class=\"stats\">"
+          },
+          {
+            "target": [
+              "h2"
+            ],
+            "impact": "moderate",
+            "failureSummary": "Fix any of the following:\n  Some page content is not contained by landmarks",
+            "html": "<h2>Tasks</h2>"
+          },
+          {
+            "target": [
+              "select"
+            ],
+            "impact": "moderate",
+            "failureSummary": "Fix any of the following:\n  Some page content is not contained by landmarks",
+            "html": "<select><option>All statuses</option><option>Open</option><option>In progress</option><option>Done</option></select>"
+          },
+          {
+            "target": [
+              "input[placeholder=\"Search tasks\"]"
+            ],
+            "impact": "moderate",
+            "failureSummary": "Fix any of the following:\n  Some page content is not contained by landmarks",
+            "html": "<input placeholder=\"Search tasks\" style=\"\">"
+          },
+          {
+            "target": [
+              "table"
+            ],
+            "impact": "moderate",
+            "failureSummary": "Fix any of the following:\n  Some page content is not contained by landmarks",
+            "html": "<table>"
+          },
+          {
+            "target": [
+              ".footer"
+            ],
+            "impact": "moderate",
+            "failureSummary": "Fix any of the following:\n  Some page content is not contained by landmarks",
+            "html": "<div class=\"footer\">Showing 4 of 45 tasks</div>"
+          }
+        ],
+        "node_count": 6
+      },
+      {
+        "viewport": "tablet-768",
+        "id": "select-name",
+        "impact": "critical",
+        "help": "Select element must have an accessible name",
+        "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/select-name?application=axeAPI",
+        "description": "Ensure select element has an accessible name",
+        "nodes": [
+          {
+            "target": [
+              "select"
+            ],
+            "impact": "critical",
+            "failureSummary": "Fix any of the following:\n  Element does not have an implicit (wrapped) <label>\n  Element does not have an explicit <label>\n  aria-label attribute does not exist or is empty\n  aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty\n  Element has no title attribute\n  Element's default semantics were not overridden with role=\"none\" or rol",
+            "html": "<select><option>All statuses</option><option>Open</option><option>In progress</option><option>Done</option></select>"
+          }
+        ],
+        "node_count": 1
+      },
+      {
+        "viewport": "desktop-1440",
+        "id": "empty-table-header",
+        "impact": "minor",
+        "help": "Table header text should not be empty",
+        "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/empty-table-header?application=axeAPI",
+        "description": "Ensure table headers have discernible text",
+        "nodes": [
+          {
+            "target": [
+              "th:nth-child(1)"
+            ],
+            "impact": "minor",
+            "failureSummary": "Fix any of the following:\n  Element does not have text that is visible to screen readers\n  Element's default semantics were not overridden with role=\"none\" or role=\"presentation\"",
+            "html": "<th></th>"
+          }
+        ],
+        "node_count": 1
+      },
+      {
+        "viewport": "desktop-1440",
+        "id": "heading-order",
+        "impact": "moderate",
+        "help": "Heading levels should only increase by one",
+        "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/heading-order?application=axeAPI",
+        "description": "Ensure the order of headings is semantically correct",
+        "nodes": [
+          {
+            "target": [
+              ".stat:nth-child(1) > h3"
+            ],
+            "impact": "moderate",
+            "failureSummary": "Fix any of the following:\n  Heading order invalid",
+            "html": "<h3>Open Tasks</h3>"
+          }
+        ],
+        "node_count": 1
+      },
+      {
+        "viewport": "desktop-1440",
+        "id": "label",
+        "impact": "critical",
+        "help": "Form elements must have labels",
+        "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/label?application=axeAPI",
+        "description": "Ensure every form element has a label",
+        "nodes": [
+          {
+            "target": [
+              "tr:nth-child(1) > td:nth-child(1) > input[type=\"checkbox\"]"
+            ],
+            "impact": "critical",
+            "failureSummary": "Fix any of the following:\n  Element does not have an implicit (wrapped) <label>\n  Element does not have an explicit <label>\n  aria-label attribute does not exist or is empty\n  aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty\n  Element has no title attribute\n  Element has no placeholder attribute\n  Element's default semantics were",
+            "html": "<input type=\"checkbox\" style=\"\">"
+          },
+          {
+            "target": [
+              "tr:nth-child(2) > td:nth-child(1) > input[type=\"checkbox\"]"
+            ],
+            "impact": "critical",
+            "failureSummary": "Fix any of the following:\n  Element does not have an implicit (wrapped) <label>\n  Element does not have an explicit <label>\n  aria-label attribute does not exist or is empty\n  aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty\n  Element has no title attribute\n  Element has no placeholder attribute\n  Element's default semantics were",
+            "html": "<input type=\"checkbox\" style=\"\">"
+          },
+          {
+            "target": [
+              "tr:nth-child(3) > td:nth-child(1) > input[type=\"checkbox\"]"
+            ],
+            "impact": "critical",
+            "failureSummary": "Fix any of the following:\n  Element does not have an implicit (wrapped) <label>\n  Element does not have an explicit <label>\n  aria-label attribute does not exist or is empty\n  aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty\n  Element has no title attribute\n  Element has no placeholder attribute\n  Element's default semantics were",
+            "html": "<input type=\"checkbox\" style=\"\">"
+          },
+          {
+            "target": [
+              "tr:nth-child(4) > td:nth-child(1) > input[type=\"checkbox\"]"
+            ],
+            "impact": "critical",
+            "failureSummary": "Fix any of the following:\n  Element does not have an implicit (wrapped) <label>\n  Element does not have an explicit <label>\n  aria-label attribute does not exist or is empty\n  aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty\n  Element has no title attribute\n  Element has no placeholder attribute\n  Element's default semantics were",
+            "html": "<input type=\"checkbox\" style=\"\">"
+          }
+        ],
+        "node_count": 4
+      },
+      {
+        "viewport": "desktop-1440",
+        "id": "landmark-one-main",
+        "impact": "moderate",
+        "help": "Document should have one main landmark",
+        "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/landmark-one-main?application=axeAPI",
+        "description": "Ensure the document has a main landmark",
+        "nodes": [
+          {
+            "target": [
+              "html"
+            ],
+            "impact": "moderate",
+            "failureSummary": "Fix all of the following:\n  Document does not have a main landmark",
+            "html": "<html lang=\"en\">"
+          }
+        ],
+        "node_count": 1
+      },
+      {
+        "viewport": "desktop-1440",
+        "id": "region",
+        "impact": "moderate",
+        "help": "All page content should be contained by landmarks",
+        "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/region?application=axeAPI",
+        "description": "Ensure all page content is contained by landmarks",
+        "nodes": [
+          {
+            "target": [
+              ".stats"
+            ],
+            "impact": "moderate",
+            "failureSummary": "Fix any of the following:\n  Some page content is not contained by landmarks",
+            "html": "<section class=\"stats\">"
+          },
+          {
+            "target": [
+              "h2"
+            ],
+            "impact": "moderate",
+            "failureSummary": "Fix any of the following:\n  Some page content is not contained by landmarks",
+            "html": "<h2>Tasks</h2>"
+          },
+          {
+            "target": [
+              "select"
+            ],
+            "impact": "moderate",
+            "failureSummary": "Fix any of the following:\n  Some page content is not contained by landmarks",
+            "html": "<select><option>All statuses</option><option>Open</option><option>In progress</option><option>Done</option></select>"
+          },
+          {
+            "target": [
+              "input[placeholder=\"Search tasks\"]"
+            ],
+            "impact": "moderate",
+            "failureSummary": "Fix any of the following:\n  Some page content is not contained by landmarks",
+            "html": "<input placeholder=\"Search tasks\" style=\"\">"
+          },
+          {
+            "target": [
+              "table"
+            ],
+            "impact": "moderate",
+            "failureSummary": "Fix any of the following:\n  Some page content is not contained by landmarks",
+            "html": "<table>"
+          },
+          {
+            "target": [
+              ".footer"
+            ],
+            "impact": "moderate",
+            "failureSummary": "Fix any of the following:\n  Some page content is not contained by landmarks",
+            "html": "<div class=\"footer\">Showing 4 of 45 tasks</div>"
+          }
+        ],
+        "node_count": 6
+      },
+      {
+        "viewport": "desktop-1440",
+        "id": "select-name",
+        "impact": "critical",
+        "help": "Select element must have an accessible name",
+        "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/select-name?application=axeAPI",
+        "description": "Ensure select element has an accessible name",
+        "nodes": [
+          {
+            "target": [
+              "select"
+            ],
+            "impact": "critical",
+            "failureSummary": "Fix any of the following:\n  Element does not have an implicit (wrapped) <label>\n  Element does not have an explicit <label>\n  aria-label attribute does not exist or is empty\n  aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty\n  Element has no title attribute\n  Element's default semantics were not overridden with role=\"none\" or rol",
+            "html": "<select><option>All statuses</option><option>Open</option><option>In progress</option><option>Done</option></select>"
+          }
+        ],
+        "node_count": 1
+      }
+    ],
+    "impeccable": [
+      {
+        "antipattern": "side-tab",
+        "name": "Side-tab accent border",
+        "description": "A bar down one side of a rounded box. Use a full border, a background tint, or a leading icon or label instead.",
+        "severity": "warning",
+        "category": "slop",
+        "file": "<PDE_HOME>/tests/fixtures/experiment/baseline/index.html",
+        "line": 43,
+        "snippet": "border-left: 6px + border-radius: 24px"
+      },
+      {
+        "antipattern": "side-tab",
+        "name": "Side-tab accent border",
+        "description": "A bar down one side of a rounded box. Use a full border, a background tint, or a leading icon or label instead.",
+        "severity": "warning",
+        "category": "slop",
+        "file": "<PDE_HOME>/tests/fixtures/experiment/baseline/index.html",
+        "line": 44,
+        "snippet": "border-left: 6px + border-radius: 24px"
+      },
+      {
+        "antipattern": "side-tab",
+        "name": "Side-tab accent border",
+        "description": "A bar down one side of a rounded box. Use a full border, a background tint, or a leading icon or label instead.",
+        "severity": "warning",
+        "category": "slop",
+        "file": "<PDE_HOME>/tests/fixtures/experiment/baseline/index.html",
+        "line": 45,
+        "snippet": "border-left: 6px + border-radius: 24px"
+      },
+      {
+        "antipattern": "gradient-text",
+        "name": "Gradient text",
+        "description": "Gradient text is decorative rather than meaningful — a common AI tell, especially on headings and metrics. Use solid colors for text.",
+        "severity": "warning",
+        "category": "slop",
+        "file": "<PDE_HOME>/tests/fixtures/experiment/baseline/index.html",
+        "line": 37,
+        "snippet": "background-clip: text + gradient"
+      },
+      {
+        "antipattern": "low-contrast",
+        "name": "Low contrast text",
+        "description": "Text does not meet WCAG AA contrast requirements (4.5:1 for body, 3:1 for large text). Increase the contrast between text and background.",
+        "severity": "warning",
+        "category": "quality",
+        "file": "<PDE_HOME>/tests/fixtures/experiment/baseline/index.html",
+        "line": 38,
+        "snippet": "3.0:1 (need 4.5:1) — text #e0e7ff on #667eea (gradient on body)"
+      },
+      {
+        "antipattern": "low-contrast",
+        "name": "Low contrast text",
+        "description": "Text does not meet WCAG AA contrast requirements (4.5:1 for body, 3:1 for large text). Increase the contrast between text and background.",
+        "severity": "warning",
+        "category": "quality",
+        "file": "<PDE_HOME>/tests/fixtures/experiment/baseline/index.html",
+        "line": 43,
+        "snippet": "3.9:1 (need 4.5:1) — text #6b7280 on #eae4f1 (gradient on body) (and 2 more)"
+      },
+      {
+        "antipattern": "ai-color-palette",
+        "name": "AI color palette",
+        "description": "Purple/violet gradients and cyan-on-dark are the most recognizable tells of AI-generated UIs. A gradient in one of those hues is the tell on its own; flat neon ink on a dark ground is charged once a second tell hue joins it. Choose a distinctive, intentional palette.",
+        "severity": "warning",
+        "category": "slop",
+        "file": "<PDE_HOME>/tests/fixtures/experiment/baseline/index.html",
+        "line": 43,
+        "snippet": "Purple/violet text (#4c1d95) on heading"
+      },
+      {
+        "antipattern": "ai-color-palette",
+        "name": "AI color palette",
+        "description": "Purple/violet gradients and cyan-on-dark are the most recognizable tells of AI-generated UIs. A gradient in one of those hues is the tell on its own; flat neon ink on a dark ground is charged once a second tell hue joins it. Choose a distinctive, intentional palette.",
+        "severity": "warning",
+        "category": "slop",
+        "file": "<PDE_HOME>/tests/fixtures/experiment/baseline/index.html",
+        "line": 44,
+        "snippet": "Purple/violet text (#4c1d95) on heading"
+      },
+      {
+        "antipattern": "ai-color-palette",
+        "name": "AI color palette",
+        "description": "Purple/violet gradients and cyan-on-dark are the most recognizable tells of AI-generated UIs. A gradient in one of those hues is the tell on its own; flat neon ink on a dark ground is charged once a second tell hue joins it. Choose a distinctive, intentional palette.",
+        "severity": "warning",
+        "category": "slop",
+        "file": "<PDE_HOME>/tests/fixtures/experiment/baseline/index.html",
+        "line": 45,
+        "snippet": "Purple/violet text (#4c1d95) on heading"
+      },
+      {
+        "antipattern": "low-contrast",
+        "name": "Low contrast text",
+        "description": "Text does not meet WCAG AA contrast requirements (4.5:1 for body, 3:1 for large text). Increase the contrast between text and background.",
+        "severity": "warning",
+        "category": "quality",
+        "file": "<PDE_HOME>/tests/fixtures/experiment/baseline/index.html",
+        "line": 55,
+        "snippet": "2.2:1 (need 4.5:1) — text #9ca3af on #f1edf6 (gradient on body) (and 9 more)"
+      },
+      {
+        "antipattern": "overused-font",
+        "name": "Overused font",
+        "description": "Inter, Roboto, Fraunces, Geist, Plus Jakarta Sans, and Space Grotesk are used on so many sites they no longer feel distinctive. Each new wave of AI-generated UIs converges on the same handful of faces. Choose a face that gives your interface personality.",
+        "severity": "warning",
+        "category": "slop",
+        "file": "<PDE_HOME>/tests/fixtures/experiment/baseline/index.html",
+        "line": 0,
+        "snippet": "Primary font: inter"
+      },
+      {
+        "antipattern": "skipped-heading",
+        "name": "Skipped heading level",
+        "description": "Heading levels should not skip (e.g. h1 then h3 with no h2). Screen readers use heading hierarchy for navigation. Skipping levels breaks the document outline.",
+        "severity": "warning",
+        "category": "quality",
+        "file": "<PDE_HOME>/tests/fixtures/experiment/baseline/index.html",
+        "line": 0,
+        "snippet": "<h1> \"Sprint 24 Dashboard\" followed by <h3> \"Open Tasks\" (missing h2)"
+      },
+      {
+        "antipattern": "ai-color-palette",
+        "name": "AI color palette",
+        "description": "Purple/violet gradients and cyan-on-dark are the most recognizable tells of AI-generated UIs. A gradient in one of those hues is the tell on its own; flat neon ink on a dark ground is charged once a second tell hue joins it. Choose a distinctive, intentional palette.",
+        "severity": "warning",
+        "category": "slop",
+        "file": "<PDE_HOME>/tests/fixtures/experiment/baseline/index.html",
+        "line": 0,
+        "snippet": "Purple/violet accent colors detected"
+      },
+      {
+        "antipattern": "gradient-text",
+        "name": "Gradient text",
+        "description": "Gradient text is decorative rather than meaningful — a common AI tell, especially on headings and metrics. Use solid colors for text.",
+        "severity": "warning",
+        "category": "slop",
+        "file": "<PDE_HOME>/tests/fixtures/experiment/baseline/index.html",
+        "line": 0,
+        "snippet": "background-clip: text + gradient"
+      },
+      {
+        "antipattern": "marketing-buzzword",
+        "name": "Marketing buzzword",
+        "description": "Generic SaaS phrases (streamline / empower / supercharge / world-class / enterprise-grade / next-generation / cutting-edge / etc) are instant AI tells. Pick a specific verb and noun that says what the product literally does.",
+        "severity": "warning",
+        "category": "slop",
+        "file": "<PDE_HOME>/tests/fixtures/experiment/baseline/index.html",
+        "line": 0,
+        "snippet": "1 buzzword phrase: \"AI-powered next-generation task manage\""
+      }
+    ],
+    "design_md_lint": null,
+    "baseline_diff": null,
+    "visual_mode": "playwright_core",
+    "http_status": 200,
+    "browser": {
+      "executable": "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+      "version": "159.0.8154.59"
+    }
+  },
+  "notes": ""
+}

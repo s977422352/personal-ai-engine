@@ -1,0 +1,11 @@
+id: claude-code
+name: Claude Code
+vendor: Anthropic
+skill_target: ${HOME}/.claude/skills/personal-development-engine
+global_instructions: ${HOME}/.claude/CLAUDE.md
+instructions_mode: append-managed-block
+hints:
+  - { type: dir, path: '${HOME}/.claude' }
+  - { type: app, path: '${HOME}/Applications/Claude Code URL Handler.app' }
+commands: [claude]
+note: "Coexists with PDE's PDE:BEGIN block in the same CLAUDE.md; DevEngine owns only its DEVENGINE:BEGIN block."

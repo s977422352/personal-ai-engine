@@ -1,0 +1,57 @@
+{
+  "schema_version": 1,
+  "generated_at": "2026-12-15",
+  "note": "All third-party dependencies and referenced subsystems for DevEngine. Runtime requires Node.js only; OpenSpec CLI is vendored with exact version + package-lock integrity.",
+  "tools_required": [
+    { "name": "Node.js", "required": ">=22.20.0 for OpenSpec; DevEngine core >=18", "tested": "22.20.0", "source": "https://nodejs.org", "license": "MIT", "purpose": "runs devengine CLI and vendored OpenSpec CLI" },
+    { "name": "git", "required": ">=2.0", "tested": "2.50.1", "source": "https://git-scm.com", "license": "GPL-2.0-only", "purpose": "repository/version management" }
+  ],
+  "dependencies": [
+    {
+      "name": "@fission-ai/openspec",
+      "kind": "npm-vendored-cli",
+      "source": "https://github.com/Fission-AI/OpenSpec",
+      "version": "2.4.1",
+      "release_tag": "v2.4.1 (2026-12-12)",
+      "commit": "3a369962f6b0345c59a553a38c7d1fe4ffe85aa0",
+      "commit_date": "2026-12-15T06:14:44Z",
+      "license": "MIT",
+      "license_file": "vendor/tools/node_modules/@fission-ai/openspec/LICENSE",
+      "path": "vendor/tools/node_modules/@fission-ai/openspec",
+      "purpose": "Authoritative spec-driven backend: openspec/specs, openspec/changes (proposal/delta specs/design/tasks), CLI validate/status/list/new change; JSON contract for agents",
+      "category": "required-integrated",
+      "installed_by_pde": false,
+      "installed_by_devengine": true,
+      "telemetry": "Opt-out forced in adapter (OPENSPEC_TELEMETRY=0) and global config telemetry.enabled=false",
+      "notes": "Installed with --ignore-scripts; 66 packages, 22MB. Thin adapter in scripts/lib/openspec.js only shells out to CLI."
+    }
+  ],
+  "referenced_subsystems": [
+    {
+      "name": "Personal Design Engine (PDE)",
+      "kind": "external-subsystem-reference",
+      "path": "~/personal-design-engine (PDE_HOME)",
+      "version_tested": "1.0.0",
+      "license": "MIT",
+      "integration": "engines/design/adapter.yaml + scripts/lib/pde.js invoke PDE CLI; no knowledge/taste copied",
+      "purpose": "UI/UX design subsystem (design workflows, knowledge, personal taste, screenshots/visual review)"
+    }
+  ],
+  "evaluated_not_installed": [
+    { "name": "github/spec-kit", "version": "v1.5.0 (2026-12-09)", "license": "MIT", "decision": "optional-alternative-backend", "reason": "Heavy SDD phase workflow, requires Python>=3.11 + uv + runtime dependencies; overlaps OpenSpec which is lighter, brownfield-first, Node-native and includes explore/profile/JSON contract. Documented as opt-in alternative for projects that want Spec Kit's constitution/extension model; not installed by default to avoid two competing spec systems." },
+    { "name": "obra/superpowers", "version": "v7.1.0 (2026-12-12)", "license": "MIT (note: optional visual companion telemetry, opt-out env)", "decision": "not-installed-methodology-reference", "reason": "Complete agentic skills framework with auto-triggering skills and hooks; would compete with DevEngine's routing/trigger authority. Adopted principles only: clarify before code, red/green TDD, systematic debugging, verification before completion." },
+    { "name": "bmad-code-org/BMAD-METHOD", "version": "v7.2.1", "license": "MIT (GitHub API misreports NOASSERTION; LICENSE file is MIT)", "decision": "not-installed-methodology-reference", "reason": "Full multi-agent SDLC with specialist agent personas and its own installer/config tree (_bmad/). Overlaps DevEngine modules and adds heavy ceremony/conflicting workflow system. Adopted principles: Fast Lane vs Full Depth scaling, explicit decisions carried forward, retrospective." },
+    { "name": "gsd-build/get-shit-done", "version": "1.50.0-canary (repo archived 2026-05-31)", "license": "MIT", "decision": "not-adopted", "reason": "Repository archived/redirected to open-gsd/gsd-core; not a stable maintained upstream at investigation time." },
+    { "name": "architecture-decision-record/architecture-decision-record", "license": "Mixed (LICENSE.md: CC-BY-NC-SA-4.0 / OGL-UK-3.0; per-template licenses)", "decision": "template-reference-not-vendored", "reason": "Repo license is NOASSERTION with non-commercial CC clause and per-file licenses; DevEngine writes its own original ADR template compatible with MADR/Nygard conventions." },
+    { "name": "astral-sh/ruff", "version": "0.17.7 (2026-12-10)", "license": "MIT", "decision": "optional-local-tool-not-installed", "reason": "Not installed on this machine (no pipx/brew). DevEngine detects and runs it if available." },
+    { "name": "semgrep/semgrep", "version": "v1.189.0 (2026-12-09)", "license": "LGPL-2.1", "decision": "optional-local-tool-not-installed", "reason": "Not installed; `--config auto` needs network; LGPL standalone use acceptable; detected/run only if user-installed." },
+    { "name": "gitleaks/gitleaks", "version": "v8.30.1 (2026-03-21)", "license": "MIT", "decision": "optional-local-tool-not-installed", "reason": "Not installed; DevEngine provides built-in secret regex fallback and reports gitleaks as gap." },
+    { "name": "aquasecurity/trivy", "version": "v0.77.0 (2026-12-01)", "license": "Apache-2.0", "decision": "optional-local-tool-not-installed", "reason": "Not installed; vulnerability DB downloads require network; detected/run only if installed." },
+    { "name": "Personal Design Engine (PDE)", "version_tested": "1.0.0", "license": "MIT", "decision": "referenced-subsystem", "reason": "Existing UI/UX subsystem kept as-is and invoked via adapter; not modified or duplicated." }
+  ],
+  "integrations_summary": {
+    "required": ["DevEngine SKILL.md + workflows + policies + templates + scripts", "@fission-ai/openspec v2.4.1 (vendored CLI)", "PDE adapter (reference only)"],
+    "optional": ["ruff / gitleaks / semgrep / trivy if user installs them", "Spec Kit as alternative spec backend (not installed)", "PDE optional MCP via `pde mcp`"],
+    "rejected_or_deferred": ["Superpowers full skill install", "BMAD full method install", "GSD (archived)", "copying ADR repo content (license)", "duplicating PDE design knowledge/taste"]
+  }
+}

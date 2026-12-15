@@ -1,0 +1,11 @@
+id: copilot
+name: GitHub Copilot
+vendor: GitHub
+skill_target: ${HOME}/.copilot/skills/personal-development-engine
+global_instructions: null
+instructions_mode: manual-settings
+hints:
+  - { type: dir, path: '${HOME}/.copilot' }
+  - { type: dir, path: '${HOME}/Library/Application Support/GitHub Copilot' }
+commands: [copilot, gh-copilot]
+note: "Personal skills dirs: ~/.copilot/skills and ~/.agents/skills. No global AGENTS.md on all surfaces."

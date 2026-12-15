@@ -1,0 +1,74 @@
+# Personal Development Engine (DevEngine) — authoritative defaults.
+# Machine overrides: config/local.yaml (git-ignored). Project overrides: <project>/.devengine/project.yaml
+schema_version: 1
+engine:
+  name: Personal Development Engine
+  command: devengine
+  lifecycle_phases: [idea, discovery, definition, business-flow, design, architecture, planning, implementation, quality, release, feedback]
+  modes: [explore, quick, standard, full, rescue, skip]
+  default_mode: standard
+  skills:
+    - personal-development-engine
+    - personal-design-engine   # referenced via PDE adapter, never copied
+
+spec_backend:
+  default: openspec             # openspec | none
+  openspec_version: "2.4.1"
+  telemetry: false
+  alternative: spec-kit          # optional, not installed by default (requires Python>=3.11 + uv)
+
+design_backend:
+  type: personal-design-engine
+  mode: adapter                 # engines/design/adapter.yaml -> $PDE_HOME
+  pde_home: "~/personal-design-engine"
+  fallback: project DESIGN.md + existing design conventions; tell the user PDE unavailable
+
+gates:
+  # Default gates required per mode. Full lifecycle runs G0..G7. Gates are not waterfall-locked;
+  # independent tasks may run in parallel when documented.
+  G0: { name: 价值与需求验证, modes: [explore, full] }
+  G1: { name: 产品范围和 MVP 确认, modes: [standard, full] }
+  G2: { name: 核心业务流程和交互方案确认, modes: [full] }
+  G3: { name: 关键技术风险和架构确认, modes: [full, rescue] }
+  G4: { name: 研发任务与验收标准准备完成, modes: [standard, full, rescue] }
+  G5: { name: 功能及工程质量验收, modes: [quick, standard, full, rescue] }
+  G6: { name: 发布准备完成, modes: [full] }
+  G7: { name: 实际反馈与复盘, modes: [full] }
+  user_confirmation_required:
+    - major product direction change
+    - scope change / adding new requirements to current version
+    - irreversible decisions
+    - production environment changes / release
+    - extra permissions, credentials, paid services, external accounts
+
+scope:
+  buckets: [must, optional, next, explore, rejected]
+  affect_current_version_by_default: false
+  definition_of_done:
+    - All must-have items for the version implemented and verified
+    - Acceptance criteria met with real test/screenshot evidence
+    - No critical/high quality findings open
+    - Known issues and deferred items recorded
+    - State/next action updated for handoff
+
+quality:
+  external_tools_optional: true    # ruff / semgrep / gitleaks / trivy detected only if installed
+  auto_install_tools: false
+  require_real_evidence: true
+  independence_explicit: true
+  max_fix_rounds: 3
+
+privacy:
+  telemetry: false
+  upload_project_source: false
+  upload_screenshots: false
+  auto_publish_remote: false
+  exclude_from_global_knowledge: [source_code, secrets, production_data, customer_data]
+
+context_loading:
+  tiers:
+    - "Tier 1: global dev rules (SKILL.md)"
+    - "Tier 2: project overview (.devengine/handoff.yaml, project.yaml)"
+    - "Tier 3: current phase & tasks (.devengine/state.yaml, openspec status)"
+    - "Tier 4: task-specific tech detail (relevant code, architecture.md, change design.md)"
+    - "Tier 5: history & decisions (ADR, archived changes, backlog) on demand"

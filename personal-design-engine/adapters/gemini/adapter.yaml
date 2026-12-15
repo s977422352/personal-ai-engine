@@ -1,0 +1,11 @@
+id: gemini
+name: Gemini CLI
+vendor: Google
+skill_target: ${HOME}/.gemini/skills/personal-design-engine
+global_instructions: ${HOME}/.gemini/GEMINI.md
+instructions_mode: append-managed-block
+hints:
+  - { type: dir, path: '${HOME}/.gemini' }
+commands: [gemini]
+compat: "User skills live in ~/.gemini/skills/ or the ~/.agents/skills/ alias (alias takes precedence when both exist)."
+docs: https://geminicli.com/docs/cli/skills/

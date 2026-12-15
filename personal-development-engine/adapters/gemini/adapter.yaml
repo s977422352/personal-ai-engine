@@ -1,0 +1,10 @@
+id: gemini
+name: Gemini CLI
+vendor: Google
+skill_target: ${HOME}/.gemini/skills/personal-development-engine
+global_instructions: ${HOME}/.gemini/GEMINI.md
+instructions_mode: append-managed-block
+hints:
+  - { type: dir, path: '${HOME}/.gemini' }
+commands: [gemini]
+note: "~/.agents/skills is also an official alias. Not installed on this machine at setup time."

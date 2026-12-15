@@ -1,0 +1,11 @@
+id: cursor
+name: Cursor
+vendor: Anysphere
+skill_target: ${HOME}/.cursor/skills/personal-development-engine
+global_instructions: null
+instructions_mode: manual-user-rules
+hints:
+  - { type: dir, path: '${HOME}/.cursor' }
+  - { type: dir, path: '${HOME}/Library/Application Support/Cursor' }
+commands: [cursor-agent, cursor]
+note: "Cursor User Rules are configured in Settings → Rules; paste adapters/generic/global-instructions.block.md there if auto-trigger does not fire."

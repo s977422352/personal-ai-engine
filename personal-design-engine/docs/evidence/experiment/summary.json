@@ -1,0 +1,236 @@
+{
+  "ran_at": "2026-12-15T07:05:32.436Z",
+  "requirement": "Sprint task board: summary metrics (Open / In progress / Done), task table (ID, title, status, owner, points, updated), status filter, search, clear filters, new task action; 390/768/1440 viewports.",
+  "method": "Deterministic paired HTML fixtures with identical functional content and comparable size; reviewed by the same pde review command (Chromium headless, 3 viewports, axe-core 4.14.1, Impeccable 4.13.16, pixel diff).",
+  "token_consumption": {
+    "baseline": null,
+    "pde": null,
+    "note": "No LLM calls executed; token meter not applicable. File/gudiance byte sizes recorded as structural proxies. A true token comparison requires running two agent sessions with the same model/预算."
+  },
+  "files": {
+    "baseline": {
+      "bytes": 4673,
+      "lines": 68
+    },
+    "pde": {
+      "bytes": 9210,
+      "lines": 140
+    },
+    "guidance_skill_md_bytes": 12807,
+    "guidance_references_bytes": 22572
+  },
+  "baseline": {
+    "name": "baseline",
+    "verdict": "fail",
+    "total_score": 50,
+    "partial_score": true,
+    "score_coverage_weight": 0.6,
+    "gates_triggered": [
+      "critical-accessibility",
+      "horizontal-overflow"
+    ],
+    "severity_counts": {
+      "critical": 6,
+      "high": 5,
+      "medium": 29,
+      "low": 5,
+      "info": 0
+    },
+    "criteria": {
+      "visual_consistency": {
+        "weight": 20,
+        "objective_score": 22,
+        "final_score": 22,
+        "needs_visual_review": true
+      },
+      "information_hierarchy": {
+        "weight": 15,
+        "objective_score": null,
+        "final_score": null,
+        "needs_visual_review": true
+      },
+      "space_and_layout": {
+        "weight": 15,
+        "objective_score": 78,
+        "final_score": 78,
+        "needs_visual_review": true
+      },
+      "interaction_efficiency": {
+        "weight": 15,
+        "objective_score": null,
+        "final_score": null,
+        "needs_visual_review": true
+      },
+      "typography": {
+        "weight": 10,
+        "objective_score": 60,
+        "final_score": 60,
+        "needs_visual_review": true
+      },
+      "visual_craft": {
+        "weight": 10,
+        "objective_score": null,
+        "final_score": null,
+        "needs_visual_review": true
+      },
+      "responsive_and_edge_states": {
+        "weight": 10,
+        "objective_score": 78,
+        "final_score": 78,
+        "needs_visual_review": true
+      },
+      "accessibility": {
+        "weight": 5,
+        "objective_score": 0,
+        "final_score": 0,
+        "needs_visual_review": true
+      }
+    },
+    "screenshots": [
+      {
+        "name": "mobile-390",
+        "width": 390,
+        "height": 844,
+        "bytes": 223792
+      },
+      {
+        "name": "tablet-768",
+        "width": 768,
+        "height": 1024,
+        "bytes": 220191
+      },
+      {
+        "name": "desktop-1440",
+        "width": 1440,
+        "height": 900,
+        "bytes": 357177
+      }
+    ],
+    "visual_mode": "playwright_core",
+    "max_horizontal_overflow_px": 42,
+    "axe_violations_total_nodes": 43,
+    "axe_rules": [
+      "color-contrast:serious",
+      "empty-table-header:minor",
+      "heading-order:moderate",
+      "label:critical",
+      "landmark-one-main:moderate",
+      "region:moderate",
+      "select-name:critical"
+    ],
+    "impeccable_findings": 15,
+    "impeccable_rules": [
+      "side-tab",
+      "gradient-text",
+      "low-contrast",
+      "ai-color-palette",
+      "overused-font",
+      "skipped-heading",
+      "marketing-buzzword"
+    ],
+    "runtime_ms": 3028
+  },
+  "pde": {
+    "name": "pde",
+    "verdict": "needs_visual_review",
+    "total_score": 100,
+    "partial_score": true,
+    "score_coverage_weight": 0.6,
+    "gates_triggered": [],
+    "severity_counts": {
+      "critical": 0,
+      "high": 0,
+      "medium": 0,
+      "low": 0,
+      "info": 0
+    },
+    "criteria": {
+      "visual_consistency": {
+        "weight": 20,
+        "objective_score": 100,
+        "final_score": 100,
+        "needs_visual_review": true
+      },
+      "information_hierarchy": {
+        "weight": 15,
+        "objective_score": null,
+        "final_score": null,
+        "needs_visual_review": true
+      },
+      "space_and_layout": {
+        "weight": 15,
+        "objective_score": 100,
+        "final_score": 100,
+        "needs_visual_review": true
+      },
+      "interaction_efficiency": {
+        "weight": 15,
+        "objective_score": null,
+        "final_score": null,
+        "needs_visual_review": true
+      },
+      "typography": {
+        "weight": 10,
+        "objective_score": 100,
+        "final_score": 100,
+        "needs_visual_review": true
+      },
+      "visual_craft": {
+        "weight": 10,
+        "objective_score": null,
+        "final_score": null,
+        "needs_visual_review": true
+      },
+      "responsive_and_edge_states": {
+        "weight": 10,
+        "objective_score": 100,
+        "final_score": 100,
+        "needs_visual_review": true
+      },
+      "accessibility": {
+        "weight": 5,
+        "objective_score": 100,
+        "final_score": 100,
+        "needs_visual_review": true
+      }
+    },
+    "screenshots": [
+      {
+        "name": "mobile-390",
+        "width": 390,
+        "height": 844,
+        "bytes": 62230
+      },
+      {
+        "name": "tablet-768",
+        "width": 768,
+        "height": 1024,
+        "bytes": 71197
+      },
+      {
+        "name": "desktop-1440",
+        "width": 1440,
+        "height": 900,
+        "bytes": 76259
+      }
+    ],
+    "visual_mode": "playwright_core",
+    "max_horizontal_overflow_px": 0,
+    "axe_violations_total_nodes": 0,
+    "axe_rules": [],
+    "impeccable_findings": 0,
+    "impeccable_rules": [],
+    "runtime_ms": 2232
+  },
+  "delta": {
+    "score": 50,
+    "verdict_changed": true,
+    "gates_removed": [
+      "critical-accessibility",
+      "horizontal-overflow"
+    ],
+    "axe_node_delta": -43,
+    "impeccable_delta": -15,
+    "overflow_px_delta": -42
+  }
+}

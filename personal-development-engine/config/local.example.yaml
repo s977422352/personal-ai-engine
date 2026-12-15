@@ -1,0 +1,13 @@
+# Copy to config/local.yaml (git-ignored) to override machine-local defaults.
+# All keys are optional and deep-merged over config/defaults.yaml.
+#
+# engine:
+#   default_mode: standard
+# spec_backend:
+#   default: openspec
+# design_backend:
+#   pde_home: "~/personal-design-engine"
+# quality:
+#   auto_install_tools: false
+# privacy:
+#   telemetry: false

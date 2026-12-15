@@ -1,0 +1,59 @@
+{
+  "$schema": "https://design-tokens.github.io/community-group/format/",
+  "name": "project-tokens",
+  "note": "Starter token structure aligned with DESIGN.md. Replace values with project-specific decisions; keep a single source of truth (prefer DESIGN.md frontmatter or this file, not both).",
+  "color": {
+    "canvas": { "$type": "color", "$value": "#FFFFFF" },
+    "surface": { "$type": "color", "$value": "#F7F7F8" },
+    "surface-2": { "$type": "color", "$value": "#EFEFF1" },
+    "border": { "$type": "color", "$value": "#D9D9DE" },
+    "border-strong": { "$type": "color", "$value": "#B4B4BD" },
+    "text": { "$type": "color", "$value": "#17171A" },
+    "text-muted": { "$type": "color", "$value": "#5F606B" },
+    "text-subtle": { "$type": "color", "$value": "#8A8B96" },
+    "accent": { "$type": "color", "$value": "#1F5AE0" },
+    "on-accent": { "$type": "color", "$value": "#FFFFFF" },
+    "accent-hover": { "$type": "color", "$value": "#1848B8" },
+    "success": { "$type": "color", "$value": "#1E7F4F" },
+    "warning": { "$type": "color", "$value": "#9A6400" },
+    "danger": { "$type": "color", "$value": "#C22B2B" },
+    "info": { "$type": "color", "$value": "#1F5AE0" }
+  },
+  "typography": {
+    "family": {
+      "sans": { "$type": "fontFamily", "$value": "system-ui, -apple-system, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif" },
+      "mono": { "$type": "fontFamily", "$value": "'JetBrains Mono', 'SF Mono', Consolas, monospace" }
+    },
+    "display": { "$type": "typography", "$value": { "fontSize": "28px", "fontWeight": 600, "lineHeight": "36px" } },
+    "heading": { "$type": "typography", "$value": { "fontSize": "20px", "fontWeight": 600, "lineHeight": "28px" } },
+    "body": { "$type": "typography", "$value": { "fontSize": "14px", "fontWeight": 400, "lineHeight": "22px" } },
+    "label": { "$type": "typography", "$value": { "fontSize": "12px", "fontWeight": 500, "lineHeight": "16px" } },
+    "mono": { "$type": "typography", "$value": { "fontSize": "13px", "fontWeight": 400, "lineHeight": "20px" } }
+  },
+  "rounded": {
+    "none": { "$type": "dimension", "$value": "0px" },
+    "sm": { "$type": "dimension", "$value": "4px" },
+    "md": { "$type": "dimension", "$value": "6px" },
+    "lg": { "$type": "dimension", "$value": "10px" },
+    "pill": { "$type": "dimension", "$value": "999px" }
+  },
+  "spacing": {
+    "xs": { "$type": "dimension", "$value": "4px" },
+    "sm": { "$type": "dimension", "$value": "8px" },
+    "md": { "$type": "dimension", "$value": "12px" },
+    "lg": { "$type": "dimension", "$value": "16px" },
+    "xl": { "$type": "dimension", "$value": "24px" },
+    "2xl": { "$type": "dimension", "$value": "32px" },
+    "3xl": { "$type": "dimension", "$value": "48px" }
+  },
+  "motion": {
+    "fast": { "$type": "duration", "$value": "120ms" },
+    "normal": { "$type": "duration", "$value": "180ms" },
+    "easing": { "$type": "cubicBezier", "$value": [0.2, 0, 0, 1] }
+  },
+  "density": {
+    "controlHeight": { "$type": "dimension", "$value": "32px" },
+    "rowHeight": { "$type": "dimension", "$value": "36px" },
+    "touchTargetMin": { "$type": "dimension", "$value": "44px" }
+  }
+}

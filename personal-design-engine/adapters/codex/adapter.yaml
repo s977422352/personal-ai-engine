@@ -1,0 +1,15 @@
+id: codex
+name: OpenAI Codex CLI / App
+vendor: OpenAI
+skill_target: ${HOME}/.agents/skills/personal-design-engine
+global_instructions: ${HOME}/.codex/AGENTS.md
+instructions_mode: append-managed-block
+hints:
+  - { type: dir, path: '${HOME}/.codex' }
+commands: [codex]
+mcp:
+  path: "${HOME}/.codex/config.toml"
+  format: toml
+  note: "Optional. Managed TOML block [mcp_servers.pde-playwright]; backup created before edit."
+compat: "User-scope skills directory $HOME/.agents/skills; symlinked skill folders resolved. Skill descriptions may be omitted from the initial list depending on Codex version/config (mention @name or use /skills / $personal-design-engine to invoke)."
+docs: https://developers.openai.com/codex/skills

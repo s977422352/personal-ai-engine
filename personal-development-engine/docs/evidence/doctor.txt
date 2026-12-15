@@ -1,0 +1,21 @@
+DevEngine Doctor v1.0.0 · <DEVENGINE_HOME>
+  ✔ skill-frontmatter: name=personal-development-engine, description=778/1024
+  ✔ core-files: 9 required files present
+  ✔ dependency-lock: 1 dependencies locked
+  ✔ pde-design-subsystem: PDE v1.0.0 at <PDE_HOME> (referenced via adapter, not copied)
+  ✔ openspec-backend: @fission-ai/openspec 2.4.1 vendored (telemetry disabled)
+  ✔ node: node v22.20.0 (OpenSpec requires >=22.20.0; verified v22.20.0)
+  ! optional-quality-tools: ruff=no semgrep=no gitleaks=no trivy=no
+  ✔ knowledge-store: 0 entries (0 verified global)
+  ✔ spec-telemetry-disabled: OPENSPEC_TELEMETRY=0 forced in adapter; OpenSpec global telemetry.enabled=false set
+
+Agent 适配器：
+  - claude-code: detected · skill=symlink
+  - codex: detected · skill=symlink
+  - copilot: not installed · skill=未注册
+  - cursor: detected · skill=symlink
+  - gemini: not installed · skill=未注册
+  - generic: not installed · skill=dir
+  - opencode: detected · skill=symlink
+
+核心检查通过（警告为可选能力/降级）

@@ -1,0 +1,17 @@
+#!/bin/sh
+# Personal Development Engine launcher (macOS / Linux)
+set -eu
+SELF="$0"
+while [ -L "$SELF" ]; do
+  LINK="$(readlink "$SELF")"
+  case "$LINK" in
+    /*) SELF="$LINK" ;;
+    *) SELF="$(dirname "$SELF")/$LINK" ;;
+  esac
+done
+BIN_DIR="$(cd "$(dirname "$SELF")" && pwd -P)"
+ROOT_DIR="$(cd "$BIN_DIR/.." && pwd -P)"
+if [ -n "${DEVENGINE_HOME:-}" ] && [ -f "$DEVENGINE_HOME/scripts/lib/cli.js" ]; then
+  ROOT_DIR="$DEVENGINE_HOME"
+fi
+exec node "$ROOT_DIR/scripts/lib/cli.js" "$@"

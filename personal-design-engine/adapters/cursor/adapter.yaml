@@ -1,0 +1,15 @@
+id: cursor
+name: Cursor
+vendor: Anysphere
+skill_target: ${HOME}/.cursor/skills/personal-design-engine
+global_instructions: null
+instructions_mode: manual-user-rules
+hints:
+  - { type: dir, path: '${HOME}/.cursor' }
+  - { type: dir, path: '${HOME}/Library/Application' }
+commands: [cursor-agent, cursor]
+mcp:
+  path: "${HOME}/.cursor/mcp.json"
+  format: json
+compat: "Cursor supports Agent Skills (project and user scope). Global User Rules are configured in Cursor Settings → Rules; paste the managed block from adapters/generic/global-instructions.block.md there if your Cursor version reads it. AGENTS.md is supported at project level."
+docs: https://cursor.com/docs/context/skills

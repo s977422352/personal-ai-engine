@@ -1,0 +1,10 @@
+id: codex
+name: OpenAI Codex CLI / App
+vendor: OpenAI
+skill_target: ${HOME}/.agents/skills/personal-development-engine
+global_instructions: ${HOME}/.codex/AGENTS.md
+instructions_mode: append-managed-block
+hints:
+  - { type: dir, path: '${HOME}/.codex' }
+commands: [codex]
+note: "Coexists with PDE in ~/.agents/skills and ~/.codex/AGENTS.md; invoke with $personal-development-engine if auto-trigger misses."

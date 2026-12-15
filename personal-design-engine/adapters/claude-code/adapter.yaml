@@ -1,0 +1,16 @@
+id: claude-code
+name: Claude Code
+vendor: Anthropic
+skill_target: ${HOME}/.claude/skills/personal-design-engine
+global_instructions: ${HOME}/.claude/CLAUDE.md
+instructions_mode: append-managed-block
+hints:
+  - { type: dir, path: '${HOME}/.claude' }
+  - { type: app, path: '${HOME}/Applications/Claude' }
+commands: [claude]
+mcp:
+  path: "${HOME}/.claude.json"
+  format: json
+  note: "Optional. Playwright MCP can also be added via: claude mcp add playwright -- npx -y @playwright/mcp@0.0.87"
+compat: "Native personal skills ~/.claude/skills/<name>/SKILL.md; symlinked skill folders supported; frontmatter parsed only if first line is ---."
+docs: https://code.claude.com/docs/en/skills

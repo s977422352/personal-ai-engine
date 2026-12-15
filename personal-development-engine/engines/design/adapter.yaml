@@ -1,0 +1,35 @@
+# DevEngine <-> Personal Design Engine (PDE) adapter
+# PDE is an independent subsystem. DevEngine NEVER copies PDE knowledge or taste data.
+# This adapter only resolves where PDE lives and how DevEngine invokes it.
+id: design
+name: Design (UI/UX) subsystem — reference to Personal Design Engine
+type: external-adapter
+target_repo: ~/personal-design-engine      # overridable via PDE_HOME
+target_version_tested: "1.0.0"
+target_skill: skills/personal-design-engine/SKILL.md
+target_cli: scripts/lib/cli.js
+resolve:
+  env: PDE_HOME
+  fallback_path: ~/personal-design-engine
+entry_commands:
+  status: "pde status --json"
+  parse: "pde parse \"<request>\" --json"
+  search: "pde search \"<query>\" --json"
+  review: "pde review <url|file> --json"
+  workflow: "pde workflow <name>"
+  learn: "pde learn list --json"
+contract:
+  delegate_ui_tasks: true
+  pde_modes: [quick, standard, full]
+  project_design_spec: <project>/DESIGN.md (project wins over global taste)
+  pde_unavailable: "Tell the user explicitly; fall back to project DESIGN.md / existing design conventions."
+  design_acceptance: "pde review report (verdict/score/coverage/gates) recorded as G5 evidence when UI scope exists."
+owned_by_pde:
+  - knowledge/design-systems, knowledge/design-patterns, knowledge/anti-patterns, knowledge/typography, knowledge/color, knowledge/interaction, knowledge/accessibility
+  - preferences/taste-profile.yaml
+  - workflows/new-project.md, redesign.md, component-design.md, design-review.md, visual-regression.md, design-learning.md
+  - templates/DESIGN.md, design-brief.md, design-tokens.json, acceptance-criteria.md, review-report.md
+not_in_devengine:
+  - design knowledge copies
+  - personal taste data
+  - duplicate DESIGN.md templates (DevEngine references PDE templates when initialising a project)

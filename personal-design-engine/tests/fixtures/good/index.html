@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TaskFlow — Sprint Board</title>
+<style>
+  :root {
+    --canvas: #ffffff; --surface: #f7f7f8; --surface-2: #efeff1;
+    --border: #d9d9de; --border-strong: #b4b4bd;
+    --text: #17171a; --text-muted: #5f606b; --text-subtle: #70717c;
+    --accent: #1f5ae0; --on-accent: #ffffff; --accent-hover: #1848b8;
+    --success: #1e7f4f; --warning: #9a6400; --danger: #c22b2b;
+    --font-sans: system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    --font-mono: "JetBrains Mono", "SF Mono", Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body { font-family: var(--font-sans); font-size: 14px; line-height: 1.55; color: var(--text); background: var(--canvas); }
+  button, input, select { font: inherit; color: inherit; }
+  .app { display: grid; grid-template-columns: 220px minmax(0, 1fr); min-height: 100vh; }
+  .sidebar { background: var(--surface); border-right: 1px solid var(--border); padding: 16px 12px; }
+  .brand { font-weight: 600; font-size: 15px; padding: 4px 8px 12px; }
+  .nav { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+  .nav a { display: flex; align-items: center; min-height: 32px; padding: 6px 8px; border-radius: 6px; color: var(--text-muted); text-decoration: none; }
+  .nav a:hover { background: var(--surface-2); color: var(--text); }
+  .nav a[aria-current="page"] { background: var(--surface-2); color: var(--text); font-weight: 600; }
+  .main { min-width: 0; display: flex; flex-direction: column; }
+  .topbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 24px; border-bottom: 1px solid var(--border); }
+  .topbar h1 { margin: 0; font-size: 20px; line-height: 1.3; font-weight: 600; }
+  .topbar .sub { margin: 2px 0 0; color: var(--text-muted); font-size: 12px; }
+  .btn { min-height: 32px; padding: 6px 12px; border-radius: 6px; border: 1px solid var(--border-strong); background: var(--canvas); cursor: pointer; font-weight: 500; }
+  .btn:hover { background: var(--surface); }
+  .btn:focus-visible, .nav a:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .btn-primary { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+  .btn-primary:hover { background: var(--accent-hover); }
+  .content { padding: 20px 24px 32px; display: flex; flex-direction: column; gap: 20px; }
+  .kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 0; }
+  .kpi { border: 1px solid var(--border); border-radius: 6px; padding: 12px 14px; background: var(--canvas); }
+  .kpi dt { font-size: 12px; color: var(--text-muted); }
+  .kpi dd { margin: 4px 0 0; font-size: 24px; font-weight: 600; line-height: 1.2; font-variant-numeric: tabular-nums; }
+  .panel { border: 1px solid var(--border); border-radius: 6px; background: var(--canvas); }
+  .toolbar { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; padding: 12px 14px; border-bottom: 1px solid var(--border); }
+  .field { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--text-muted); }
+  .field input, .field select { min-height: 32px; padding: 4px 8px; border: 1px solid var(--border-strong); border-radius: 4px; background: var(--canvas); color: var(--text); font-size: 13px; }
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { text-align: left; padding: 8px 14px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+  th { font-size: 12px; font-weight: 600; color: var(--text-muted); background: var(--surface); white-space: nowrap; }
+  tr:last-child td { border-bottom: 0; }
+  td.num { text-align: right; font-variant-numeric: tabular-nums; font-family: var(--font-mono); font-size: 13px; }
+  .task-name { font-weight: 500; }
+  .task-meta { display: block; color: var(--text-muted); font-size: 12px; }
+  .badge { display: inline-flex; align-items: center; gap: 4px; padding: 2px 6px; border-radius: 4px; font-size: 12px; font-weight: 500; border: 1px solid var(--border); background: var(--surface); white-space: nowrap; }
+  .status-done { color: var(--success); }
+  .status-progress { color: var(--warning); }
+  .status-todo { color: var(--text-muted); }
+  .checkbox-cell { width: 36px; }
+  input[type="checkbox"] { width: 16px; height: 16px; }
+  .panel-footer { display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; color: var(--text-muted); font-size: 12px; border-top: 1px solid var(--border); }
+  .empty-note { padding: 16px 14px; color: var(--text-muted); font-size: 13px; }
+  @media (max-width: 900px) {
+    .app { grid-template-columns: 1fr; }
+    .sidebar { border-right: 0; border-bottom: 1px solid var(--border); padding: 10px 16px; }
+    .brand { padding: 0 0 8px; }
+    .nav { flex-direction: row; flex-wrap: wrap; gap: 4px; }
+    .topbar { padding: 12px 16px; flex-wrap: wrap; }
+    .content { padding: 16px; }
+  }
+  @media (max-width: 620px) {
+    .kpis { grid-template-columns: 1fr; }
+    .col-owner, .col-updated { display: none; }
+    th, td { padding: 8px 10px; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar" aria-label="Primary">
+    <div class="brand">TaskFlow</div>
+    <nav aria-label="Workspace">
+      <ul class="nav">
+        <li><a href="#" aria-current="page">Sprint board</a></li>
+        <li><a href="#">My tasks</a></li>
+        <li><a href="#">Projects</a></li>
+        <li><a href="#">Reports</a></li>
+      </ul>
+    </nav>
+  </aside>
+  <div class="main">
+    <header class="topbar">
+      <div>
+        <h1>Sprint 24 — Board</h1>
+        <p class="sub">Platform team · Dec 9 – Dec 20 · 3 days left</p>
+      </div>
+      <button class="btn btn-primary" type="button">New task</button>
+    </header>
+    <main class="content">
+      <section aria-labelledby="summary-title">
+        <h2 id="summary-title" style="margin:0 0 8px;font-size:16px;line-height:1.4;">Summary</h2>
+        <dl class="kpis">
+          <div class="kpi"><dt>Open</dt><dd>12</dd></div>
+          <div class="kpi"><dt>In progress</dt><dd>5</dd></div>
+          <div class="kpi"><dt>Done this sprint</dt><dd>28</dd></div>
+        </dl>
+      </section>
+      <section class="panel" aria-labelledby="tasks-title">
+        <div class="toolbar">
+          <h2 id="tasks-title" style="margin:0;font-size:16px;line-height:1.4;flex:1 0 100%;">Tasks</h2>
+          <div class="field">
+            <label for="filter-status">Status</label>
+            <select id="filter-status"><option>All statuses</option><option>Open</option><option>In progress</option><option>Done</option></select>
+          </div>
+          <div class="field">
+            <label for="filter-search">Search tasks</label>
+            <input id="filter-search" type="search" placeholder="Title or ID">
+          </div>
+          <button class="btn" type="button">Clear filters</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th class="checkbox-cell"><input type="checkbox" aria-label="Select all tasks"></th><th>Task</th><th>Status</th><th class="col-owner">Owner</th><th class="num">Points</th><th class="col-updated">Updated</th></tr>
+            </thead>
+            <tbody>
+              <tr><td class="checkbox-cell"><input type="checkbox" aria-label="Select TF-142"></td><td><span class="task-name">Fix retry backoff in job runner</span><span class="task-meta">TF-142 · Backend</span></td><td><span class="badge status-progress">In progress</span></td><td class="col-owner">M. Chen</td><td class="num">3</td><td class="col-updated">2h ago</td></tr>
+              <tr><td class="checkbox-cell"><input type="checkbox" aria-label="Select TF-139"></td><td><span class="task-name">Add keyboard shortcuts to command bar</span><span class="task-meta">TF-139 · Web</span></td><td><span class="badge status-todo">Open</span></td><td class="col-owner">A. Silva</td><td class="num">5</td><td class="col-updated">5h ago</td></tr>
+              <tr><td class="checkbox-cell"><input type="checkbox" aria-label="Select TF-131"></td><td><span class="task-name">Reduce dashboard initial bundle size</span><span class="task-meta">TF-131 · Web</span></td><td><span class="badge status-done">Done</span></td><td class="col-owner">J. Park</td><td class="num">2</td><td class="col-updated">1d ago</td></tr>
+              <tr><td class="checkbox-cell"><input type="checkbox" aria-label="Select TF-128"></td><td><span class="task-name">Migrate audit log queries to covering index</span><span class="task-meta">TF-128 · Data</span></td><td><span class="badge status-done">Done</span></td><td class="col-owner">R. Okafor</td><td class="num">8</td><td class="col-updated">2d ago</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="panel-footer"><span>Showing 4 of 45 tasks</span><span>Sorted by priority</span></div>
+      </section>
+    </main>
+  </div>
+</div>
+</body>
+</html>

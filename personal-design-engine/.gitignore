@@ -1,0 +1,24 @@
+# Local machine overrides
+config/local.yaml
+
+# Vendored toolchain dependencies are installed via `npm install` in vendor/toolchain;
+# keep package.json + package-lock.json tracked, ignore node_modules for a lean shared repo.
+vendor/toolchain/node_modules/
+vendor/toolchain/package-lock.json.bak
+
+# Personal preference data may contain private screenshots/decisions.
+# The structured store and generated summary are tracked locally for backup;
+# shared copies of this repo should exclude them with the env flag below or this block:
+# preferences/approved-designs/*
+# preferences/rejected-designs/*
+# preferences/decision-history/*
+# preferences/taste-profile.yaml
+# preferences/personal-taste.md
+
+# Runtime state / caches
+*.log
+.DS_Store
+__pycache__/
+*.pyc
+.pytest_cache/
+node_modules/

@@ -1,0 +1,82 @@
+# Personal Design Engine — authoritative defaults
+# Project overrides live in <project>/.pde/config.yaml ; machine overrides in config/local.yaml
+schema_version: 1
+engine:
+  name: Personal Design Engine
+  command: pde
+  quality_target: 85
+  max_fix_rounds: 3
+  snapshot_baseline_auto_update: false
+
+review:
+  # Base weights (sum = 100). product_types may override via weights.<type>.
+  weights:
+    visual_consistency: 20
+    information_hierarchy: 15
+    space_and_layout: 15
+    interaction_efficiency: 15
+    typography: 10
+    visual_craft: 10
+    responsive_and_edge_states: 10
+    accessibility: 5
+  gates:
+    # Non-compensatory gates: any triggered gate caps the verdict at fail regardless of total score.
+    fail_on_critical_accessibility: true
+    fail_on_horizontal_overflow_px: 1
+    fail_on_console_errors: false
+    fail_on_screenshot_baseline_mismatch: false
+  severity_blocks_pass: [critical, high]
+  inferred_weights_by_product_type:
+    dashboard:
+      information_hierarchy: 20
+      visual_consistency: 15
+      interaction_efficiency: 20
+      space_and_layout: 15
+      typography: 5
+      visual_craft: 5
+      responsive_and_edge_states: 10
+      accessibility: 10
+    marketing:
+      visual_craft: 20
+      visual_consistency: 15
+      typography: 15
+      information_hierarchy: 15
+      space_and_layout: 10
+      responsive_and_edge_states: 10
+      interaction_efficiency: 10
+      accessibility: 5
+    mobile:
+      interaction_efficiency: 20
+      responsive_and_edge_states: 20
+
+visual:
+  viewports:
+    - { name: mobile-390, width: 390, height: 844 }
+    - { name: tablet-768, width: 768, height: 1024 }
+    - { name: desktop-1440, width: 1440, height: 900 }
+  ready_timeout_ms: 20000
+  animations_disabled_for_capture: true
+  default_browser_channel: auto
+  # Never point PDE at production accounts by default.
+  isolated_context: true
+
+degradation:
+  # Ordered fallback chain when visual/browser tooling is unavailable.
+  modes:
+    - playwright_core
+    - playwright_mcp
+    - existing_screenshots
+    - static_checks_only
+  offline_core: true
+
+knowledge:
+  design_reference_packs: 134
+  ui_ux_pro_max_version: "2.15.0"
+  impeccable_version: "4.13.16"
+  design_md_lint_version: "0.5.0"
+
+privacy:
+  telemetry: false
+  upload_project_source: false
+  upload_screenshots: false
+  upload_preferences: false

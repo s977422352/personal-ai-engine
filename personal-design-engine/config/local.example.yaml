@@ -1,0 +1,15 @@
+# Copy to config/local.yaml (git-ignored) to override machine-local defaults.
+# All keys are optional and deep-merged over config/defaults.yaml.
+#
+# engine:
+#   quality_target: 88
+# review:
+#   weights:
+#     visual_consistency: 20
+# visual:
+#   default_browser_channel: chrome
+#   viewports:
+#     - { name: "mobile-390", width: 390, height: 844 }
+#     - { name: "desktop-1440", width: 1440, height: 900 }
+# degradation:
+#   offline_core: true

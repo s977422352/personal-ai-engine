@@ -1,0 +1,13 @@
+id: opencode
+name: OpenCode
+vendor: SST / OpenCode
+skill_target: ${HOME}/.agents/skills/personal-design-engine
+global_instructions: ${HOME}/.config/opencode/AGENTS.md
+instructions_mode: append-managed-block
+hints:
+  - { type: dir, path: '${HOME}/.config/opencode' }
+  - { type: dir, path: '${HOME}/.opencode' }
+  - { type: app, path: '/Applications/OpenCode.app' }
+commands: [opencode]
+compat: "OpenCode searches ~/.config/opencode/skills, ~/.claude/skills and ~/.agents/skills. Using ~/.agents/skills shares one skill link with Codex/Gemini/Copilot without duplication."
+docs: https://opencode.ai/docs/skills/

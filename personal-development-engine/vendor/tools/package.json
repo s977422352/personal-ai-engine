@@ -1,0 +1,9 @@
+{
+  "name": "devengine-tools",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Pinned external CLI tooling for Personal Development Engine",
+  "dependencies": {
+    "@fission-ai/openspec": "2.4.1"
+  }
+}

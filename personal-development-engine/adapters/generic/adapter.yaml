@@ -1,0 +1,9 @@
+id: generic
+name: Generic AGENTS.md / Agent Skills client
+vendor: DevEngine
+skill_target: ${DEVENGINE_HOME}/skills/personal-development-engine
+global_instructions: null
+instructions_mode: copy-snippet
+hints: []
+commands: []
+compat: "Any client reading AGENTS.md/CLAUDE.md/GEMINI.md/SKILL.md. Copy adapters/generic/global-instructions.block.md or project-AGENTS.snippet.md into the project."

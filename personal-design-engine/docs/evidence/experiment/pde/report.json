@@ -1,0 +1,236 @@
+{
+  "schema_version": 1,
+  "run_id": "run-2026-12-15T07-05-32-423Z",
+  "reviewed_at": "2026-12-15T07:05:32.423Z",
+  "project": "experiment",
+  "product_type": "unknown",
+  "target": "file://<PDE_HOME>/tests/fixtures/experiment/pde/index.html",
+  "mode": "standard",
+  "scoring": {
+    "max_total": 100,
+    "quality_target": 85,
+    "total_score": 100,
+    "partial_score": true,
+    "score_coverage_weight": 0.6,
+    "complete": false,
+    "criteria": {
+      "visual_consistency": {
+        "weight": 20,
+        "normalized_weight": 0.2,
+        "objective_score": 100,
+        "final_score": 100,
+        "evidence_backed_visual": false,
+        "user_confirmed": false,
+        "needs_visual_review": true
+      },
+      "information_hierarchy": {
+        "weight": 15,
+        "normalized_weight": 0.15,
+        "objective_score": null,
+        "final_score": null,
+        "evidence_backed_visual": false,
+        "user_confirmed": false,
+        "needs_visual_review": true
+      },
+      "space_and_layout": {
+        "weight": 15,
+        "normalized_weight": 0.15,
+        "objective_score": 100,
+        "final_score": 100,
+        "evidence_backed_visual": false,
+        "user_confirmed": false,
+        "needs_visual_review": true
+      },
+      "interaction_efficiency": {
+        "weight": 15,
+        "normalized_weight": 0.15,
+        "objective_score": null,
+        "final_score": null,
+        "evidence_backed_visual": false,
+        "user_confirmed": false,
+        "needs_visual_review": true
+      },
+      "typography": {
+        "weight": 10,
+        "normalized_weight": 0.1,
+        "objective_score": 100,
+        "final_score": 100,
+        "evidence_backed_visual": false,
+        "user_confirmed": false,
+        "needs_visual_review": true
+      },
+      "visual_craft": {
+        "weight": 10,
+        "normalized_weight": 0.1,
+        "objective_score": null,
+        "final_score": null,
+        "evidence_backed_visual": false,
+        "user_confirmed": false,
+        "needs_visual_review": true
+      },
+      "responsive_and_edge_states": {
+        "weight": 10,
+        "normalized_weight": 0.1,
+        "objective_score": 100,
+        "final_score": 100,
+        "evidence_backed_visual": false,
+        "user_confirmed": false,
+        "needs_visual_review": true
+      },
+      "accessibility": {
+        "weight": 5,
+        "normalized_weight": 0.05,
+        "objective_score": 100,
+        "final_score": 100,
+        "evidence_backed_visual": false,
+        "user_confirmed": false,
+        "needs_visual_review": true
+      }
+    },
+    "weights_used": {
+      "visual_consistency": 20,
+      "information_hierarchy": 15,
+      "space_and_layout": 15,
+      "interaction_efficiency": 15,
+      "typography": 10,
+      "visual_craft": 10,
+      "responsive_and_edge_states": 10,
+      "accessibility": 5
+    },
+    "verdict": "needs_visual_review",
+    "gates_triggered": [],
+    "severity_counts": {
+      "critical": 0,
+      "high": 0,
+      "medium": 0,
+      "low": 0,
+      "info": 0
+    },
+    "disclaimer": "总分是基于可验证证据的启发式建议值，不是客观设计认证；未覆盖的视觉主观项必须由具备视觉能力的模型或用户基于截图确认。"
+  },
+  "visual_review": {
+    "required": true,
+    "evidence_backed_findings": [],
+    "rejected_findings": []
+  },
+  "findings": [],
+  "evidence": {
+    "screenshots": [
+      {
+        "name": "mobile-390",
+        "path": "<PDE_HOME>/docs/evidence/experiment/pde/mobile-390.png",
+        "width": 390,
+        "height": 844,
+        "bytes": 62230
+      },
+      {
+        "name": "tablet-768",
+        "path": "<PDE_HOME>/docs/evidence/experiment/pde/tablet-768.png",
+        "width": 768,
+        "height": 1024,
+        "bytes": 71197
+      },
+      {
+        "name": "desktop-1440",
+        "path": "<PDE_HOME>/docs/evidence/experiment/pde/desktop.png",
+        "width": 1440,
+        "height": 900,
+        "bytes": 76259
+      }
+    ],
+    "metrics": [
+      {
+        "viewport": {
+          "width": 390,
+          "height": 844
+        },
+        "document": {
+          "width": 390,
+          "height": 1099
+        },
+        "horizontal_overflow": 0,
+        "overflowing_elements": [],
+        "headings_count": 3,
+        "h1_count": 1,
+        "heading_skips": -1,
+        "images_total": 0,
+        "images_missing_alt": 0,
+        "images_without_dimensions": 0,
+        "interactive_total": 6,
+        "tiny_targets": [],
+        "controls_without_accessible_name": [],
+        "inputs_without_label": 0,
+        "tiny_text_count": 0,
+        "card_like_elements": 0,
+        "gradient_text_usage": false,
+        "pill_radius_usage": false,
+        "css_rule_estimate": 5020
+      },
+      {
+        "viewport": {
+          "width": 768,
+          "height": 1024
+        },
+        "document": {
+          "width": 768,
+          "height": 1024
+        },
+        "horizontal_overflow": 0,
+        "overflowing_elements": [],
+        "headings_count": 3,
+        "h1_count": 1,
+        "heading_skips": -1,
+        "images_total": 0,
+        "images_missing_alt": 0,
+        "images_without_dimensions": 0,
+        "interactive_total": 6,
+        "tiny_targets": [],
+        "controls_without_accessible_name": [],
+        "inputs_without_label": 0,
+        "tiny_text_count": 0,
+        "card_like_elements": 0,
+        "gradient_text_usage": false,
+        "pill_radius_usage": false,
+        "css_rule_estimate": 5020
+      },
+      {
+        "viewport": {
+          "width": 1440,
+          "height": 900
+        },
+        "document": {
+          "width": 1440,
+          "height": 900
+        },
+        "horizontal_overflow": 0,
+        "overflowing_elements": [],
+        "headings_count": 3,
+        "h1_count": 1,
+        "heading_skips": -1,
+        "images_total": 0,
+        "images_missing_alt": 0,
+        "images_without_dimensions": 0,
+        "interactive_total": 6,
+        "tiny_targets": [],
+        "controls_without_accessible_name": [],
+        "inputs_without_label": 0,
+        "tiny_text_count": 0,
+        "card_like_elements": 0,
+        "gradient_text_usage": false,
+        "pill_radius_usage": false,
+        "css_rule_estimate": 5020
+      }
+    ],
+    "axe": [],
+    "impeccable": [],
+    "design_md_lint": null,
+    "baseline_diff": null,
+    "visual_mode": "playwright_core",
+    "http_status": 200,
+    "browser": {
+      "executable": "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+      "version": "159.0.8154.59"
+    }
+  },
+  "notes": ""
+}

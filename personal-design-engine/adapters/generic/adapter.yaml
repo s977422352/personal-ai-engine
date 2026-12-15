@@ -1,0 +1,10 @@
+id: generic
+name: Generic AGENTS.md / Agent Skills client
+vendor: PDE
+skill_target: ${PDE_HOME}/skills/personal-design-engine
+global_instructions: null
+instructions_mode: copy-snippet
+hints: []
+commands: []
+compat: "For any client that reads AGENTS.md, CLAUDE.md, GEMINI.md or SKILL.md. Copy adapters/generic/project-AGENTS.snippet.md into a project AGENTS.md or point the client at the global instructions block. In shared repos run pde init and commit .pde/ plus DESIGN.md; teammates install PDE separately — never assume HOME is shared."
+docs: https://agentskills.io

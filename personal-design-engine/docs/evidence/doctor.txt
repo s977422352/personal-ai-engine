@@ -1,0 +1,22 @@
+PDE Doctor v1.0.0 · <PDE_HOME>
+  ✔ skill-frontmatter: 0 error(s), 0 warning(s)
+  ✔ core-files: 10 required files present
+  ✔ dependency-lock: 10 dependencies locked
+  ✔ knowledge-ui-ux-pro-max: vendored v2.15.0
+  ✔ knowledge-design-refs: 134 DESIGN.md references
+  ✔ node: node v22.20.0 (require >=18)
+  ✔ visual-playwright-core: vendored playwright-core 1.66.0
+  ✔ visual-browser: /Applications/Google Chrome.app/Contents/MacOS/Google Chrome
+  ✔ visual-axe-core: vendored axe-core 4.14.1
+  ✔ tool-impeccable: 4.13.16
+
+Agent 适配器状态：
+  - claude-code: detected · skill=symlink
+  - codex: detected · skill=symlink
+  - copilot: not installed · skill=未注册
+  - cursor: detected · skill=symlink
+  - gemini: not installed · skill=未注册
+  - generic: not installed · skill=dir
+  - opencode: detected · skill=symlink
+
+核心检查全部通过（警告项为可选/降级能力）
