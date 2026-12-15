@@ -59,15 +59,41 @@ function resolveProjectDesignSpec(root, projectConfig) {
   return null;
 }
 
-function tastePath() { return path.join(u.pdeHome(), 'preferences', 'taste-profile.yaml'); }
-function tasteMarkdownPath() { return path.join(u.pdeHome(), 'preferences', 'personal-taste.md'); }
+// Personal taste is PRIVATE data and must not live inside the public repo.
+// Canonical location: <stateDir>/preferences/taste-profile.yaml (~/.pde/preferences by default).
+function tastePath() { return path.join(u.stateDir(), 'preferences', 'taste-profile.yaml'); }
+function tasteMarkdownPath() { return path.join(u.stateDir(), 'preferences', 'personal-taste.md'); }
+function legacyTastePath() { return path.join(u.pdeHome(), 'preferences', 'taste-profile.yaml'); }
+
+function tasteStorageInfo() {
+  const store = tastePath();
+  const legacy = legacyTastePath();
+  return {
+    storage: 'state_dir',
+    store_path: store,
+    markdown_path: tasteMarkdownPath(),
+    legacy_path: legacy,
+    legacy_present: fs.existsSync(legacy),
+    in_public_repo: path.resolve(store).startsWith(path.resolve(u.pdeHome()) + path.sep),
+  };
+}
 
 function loadTasteStore() {
-  const data = u.readYaml(tastePath(), null);
+  let data = u.readYaml(tastePath(), null);
+  let migratedFrom = null;
+  if ((!data || typeof data !== 'object') && fs.existsSync(legacyTastePath())) {
+    data = u.readYaml(legacyTastePath(), null);
+    if (data && typeof data === 'object') migratedFrom = legacyTastePath();
+  }
   if (!data || typeof data !== 'object') {
     return { schema_version: 1, updated_at: null, preferences: [] };
   }
   if (!Array.isArray(data.preferences)) data.preferences = [];
+  if (migratedFrom) {
+    // Persist migration into the private store without touching repo contents.
+    data.migrated_from = migratedFrom;
+    u.writeYaml(tastePath(), data);
+  }
   return data;
 }
 
@@ -139,7 +165,7 @@ function saveAdapterState(state) {
 
 module.exports = {
   defaultsPath, localConfigPath, loadDefaults, findProjectRoot, loadProjectConfig,
-  saveProjectConfig, resolveProjectDesignSpec, tastePath, tasteMarkdownPath,
-  loadTasteStore, saveTasteStore, renderTasteMarkdown, getPreferenceOverrides,
+  saveProjectConfig, resolveProjectDesignSpec, tastePath, tasteMarkdownPath, legacyTastePath,
+  tasteStorageInfo, loadTasteStore, saveTasteStore, renderTasteMarkdown, getPreferenceOverrides,
   loadAdapterState, saveAdapterState,
 };

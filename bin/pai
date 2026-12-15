@@ -1,0 +1,12 @@
+#!/bin/sh
+set -eu
+SELF="$0"
+while [ -L "$SELF" ]; do
+  LINK="$(readlink "$SELF")"
+  case "$LINK" in
+    /*) SELF="$LINK" ;;
+    *) SELF="$(dirname "$SELF")/$LINK" ;;
+  esac
+done
+BIN_DIR="$(cd "$(dirname "$SELF")" && pwd -P)"
+exec node "$BIN_DIR/pai.js" "$@"

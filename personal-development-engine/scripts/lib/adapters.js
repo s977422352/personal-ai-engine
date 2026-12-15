@@ -106,9 +106,18 @@ function installSkillLink(adapter, { mode = 'auto' } = {}) {
     if (st && st.isSymbolicLink()) {
       const resolved = path.resolve(path.dirname(target), fs.readlinkSync(target));
       if (resolved === source) return { target, method: 'symlink', changed: false };
+      // Foreign symlink (another tool or user-managed): never overwrite.
+      return { target, method: 'skipped', changed: false, reason: 'existing symlink points elsewhere (not overwritten)' };
     }
-    // Safety: never touch a directory that belongs to PDE or another skill.
-    u.removePath(target);
+    if (st && st.isDirectory()) {
+      const stState = cfg.loadAdapterState();
+      const recorded = stState.adapter_targets && stState.adapter_targets[adapter._id];
+      const managedCopy = !!(recorded && recorded.managed && recorded.method === 'copy');
+      if (!managedCopy) return { target, method: 'skipped', changed: false, reason: 'existing unmanaged directory (not overwritten)' };
+      u.removePath(target);
+    } else {
+      return { target, method: 'skipped', changed: false, reason: 'existing non-directory entry (not overwritten)' };
+    }
   }
   if (desired === 'symlink') {
     try {

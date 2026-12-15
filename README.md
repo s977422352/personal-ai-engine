@@ -19,22 +19,22 @@
 git clone git@github.com:s977422352/personal-ai-engine.git
 cd personal-ai-engine
 
-# 1) 安装依赖（两个子系统各自 vendored 工具链）
-(cd personal-design-engine/vendor/toolchain && npm install --ignore-scripts --no-audit --no-fund)
-(cd personal-development-engine/vendor/tools && npm install --ignore-scripts --no-audit --no-fund)
+# 1) 可复现安装锁定依赖（统一入口 pai；也支持分别 npm ci）
+node bin/pai.js install
 
-# 2) 自检
-personal-design-engine/bin/pde --version && personal-design-engine/bin/pde doctor
-personal-development-engine/bin/devengine --version && personal-development-engine/bin/devengine doctor
+# 2) 状态与自检
+node bin/pai.js status
+node bin/pai.js doctor
 
-# 3) 注册全局 Agent Skill / 全局规则（幂等，写入前自动备份）
-personal-design-engine/bin/pde sync
-personal-development-engine/bin/devengine sync
+# 3) 注册全局 Agent Skill / 全局规则（幂等，写入前自动备份；不会覆盖非托管目录）
+node bin/pai.js sync
 
-# 4) 使用
-pde parse "美化这个登录页面" --json
-devengine route "我有个新想法，先评估可行性" --json
+# 4) 独立调用任一子系统
+node personal-design-engine/scripts/lib/cli.js parse "美化这个登录页面" --json
+node personal-development-engine/scripts/lib/cli.js route "我有个新想法，先评估可行性" --json
 ```
+
+统一管理入口 `pai`：`status | doctor | install | sync | update --yes [--pull] | uninstall --yes`；子系统解析顺序：环境变量（`PDE_HOME`/`DEVENGINE_HOME`）→ monorepo 同级目录 → `$HOME` 独立安装。
 
 默认安装位置与路径约定：`PDE_HOME=~/personal-design-engine`、`DEVENGINE_HOME=~/personal-development-engine`；从本仓库克隆后如需与默认路径一致，可将子目录移动/软链到 `~/personal-design-engine` 与 `~/personal-development-engine`。
 
@@ -43,9 +43,19 @@ devengine route "我有个新想法，先评估可行性" --json
 ```
 personal-ai-engine/
 ├── README.md                          # 本文件
-├── personal-design-engine/            # PDE：设计子系统（Skill、知识库、偏好、工作流、模板、vendor 工具链）
-└── personal-development-engine/       # DevEngine：研发流程（Skill、工作流、策略、模板、引擎层、vendor OpenSpec）
+├── bin/pai, bin/pai.js                # monorepo 统一管理入口（安装/状态/健康/同步/升级/卸载）
+├── .github/workflows/ci.yml           # macOS / Ubuntu / Windows × Node 22.20 测试矩阵
+├── personal-design-engine/            # PDE v1.1.0：设计子系统（Skill、知识库、校准样本、工作流、模板、vendor 工具链）
+└── personal-development-engine/       # DevEngine v1.1.0：研发流程（Skill、工作流、策略、模板、引擎层、OpenSpec、A/B 框架）
 ```
+
+## 稳定性契约（v1.1.0）
+
+- `devengine review` 统一检查状态 `pass | fail | incomplete | not_applicable | error`；仅全部必需检查通过才 `pass`（退出码 0）。PDE 不可用/解析失败/`needs_visual_review`/覆盖率不足/必需工具跳过/超时/测试未执行均不得通过。
+- `devengine gate G5 passed` 需有效审查报告 JSON 且与当前代码快照（commit/分支/内容指纹）一致；`G6 passed` 需完整发布清单且 G5 已通过/豁免；人工豁免必须 `waived --authorized-by --reason --risk --scope --expires`。代码改动后旧 G5 自动失效。
+- `devengine state check [--fix]` 校验 OpenSpec ↔ state ↔ handoff ↔ AGENTS 一致性；`state repair` 备份重建损坏状态；并发写入有文件锁。
+- `pde` 私人审美数据存放于 `${PDE_STATE_DIR:-~/.pde}/preferences/`，不在公开仓库；公开仓库仅含中性校准样本 `preferences/calibration/`。
+- 详见 `personal-development-engine/docs/stability-review-report.md` 与 `personal-development-engine/docs/ab-experiment.md`。
 
 ## 第三方与许可证
 

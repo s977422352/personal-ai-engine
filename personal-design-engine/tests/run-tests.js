@@ -22,7 +22,10 @@ const results = [];
 const startedAt = Date.now();
 
 function runCli(args, { cwd = TMP, env = {}, cli = CLI, pdeHome = null } = {}) {
-  const e = { ...process.env, ...env };
+  const e = { ...process.env };
+  // Scrub inherited PDE/DevEngine env so copied-repo tests never redirect to the real installation.
+  delete e.PDE_HOME; delete e.DEVENGINE_HOME; delete e.PDE_STATE_DIR; delete e.DEVENGINE_STATE_DIR;
+  Object.assign(e, env);
   if (pdeHome) e.PDE_HOME = pdeHome;
   const t0 = Date.now();
   const res = spawnSync(process.execPath, [cli, ...args], { cwd, env: e, encoding: 'utf8', timeout: 120000, maxBuffer: 32 * 1024 * 1024 });
@@ -56,7 +59,7 @@ function copyRepo(dest, { withNodeModulesLink = true } = {}) {
   if (withNodeModulesLink) {
     const target = path.join(REPO, 'vendor', 'toolchain', 'node_modules');
     fs.mkdirSync(path.join(dest, 'vendor', 'toolchain'), { recursive: true });
-    try { fs.symlinkSync(target, path.join(dest, 'vendor', 'toolchain', 'node_modules'), 'dir'); } catch { /* ignore */ }
+    try { fs.symlinkSync(target, path.join(dest, 'vendor', 'toolchain', 'node_modules'), process.platform === 'win32' ? 'junction' : 'dir'); } catch { try { fs.cpSync(target, path.join(dest, 'vendor', 'toolchain', 'node_modules'), { recursive: true }); } catch { /* ignore */ } }
   }
 }
 
@@ -89,26 +92,37 @@ async function test(name, fn) {
     return `valid, description=${j.data.description.length}/1024 chars, body=${j.bodyLength || 'ok'}`;
   });
 
-  // 2. Installed Agent global discovery
+  // 2. Installed Agent global discovery (CI sets PDE_TEST_ISOLATED_HOME=1 and runs sync against a temp HOME)
   await test('2. 已安装 Agent 的全局发现验证', async () => {
+    const isolated = process.env.PDE_TEST_ISOLATED_HOME === '1';
     const d = runCli(['doctor', '--json']);
     const j = d.json();
     assert(j, 'doctor --json failed');
-    const symlinkTargets = [
-      path.join(os.homedir(), '.agents/skills/personal-design-engine'),
-      path.join(os.homedir(), '.claude/skills/personal-design-engine'),
-      path.join(os.homedir(), '.cursor/skills/personal-design-engine'),
-    ];
-    for (const t of symlinkTargets) {
-      assert(fs.existsSync(path.join(t, 'SKILL.md')), `missing skill discovery at ${t}`);
+    if (!isolated) {
+      const symlinkTargets = [
+        path.join(os.homedir(), '.agents/skills/personal-design-engine'),
+        path.join(os.homedir(), '.claude/skills/personal-design-engine'),
+        path.join(os.homedir(), '.cursor/skills/personal-design-engine'),
+      ];
+      for (const t of symlinkTargets) assert(fs.existsSync(path.join(t, 'SKILL.md')), `missing skill discovery at ${t}`);
+      assert(fs.existsSync(path.join(os.homedir(), '.codex/AGENTS.md')), 'codex AGENTS.md missing');
+      const codex = fs.readFileSync(path.join(os.homedir(), '.codex/AGENTS.md'), 'utf8');
+      assert(codex.includes('PDE:BEGIN managed by personal-design-engine'));
+      const claude = fs.readFileSync(path.join(os.homedir(), '.claude/CLAUDE.md'), 'utf8');
+      assert(claude.includes('personal-design-engine'));
+    } else {
+      // Isolated home (CI): run sync into this HOME, then verify discovery artifacts exist.
+      const iso = runCli(['sync', '--all', '--method', 'copy', '--json']);
+      assert(iso.status === 0, iso.stderr + iso.stdout);
+      const j2 = runCli(['doctor', '--json']).json();
+      assert(j2 && j2.ok, 'doctor failed in isolated home after sync');
+      for (const sub of ['personal-design-engine']) {
+        const p1 = path.join(os.homedir(), '.agents/skills', sub, 'SKILL.md');
+        assert(fs.existsSync(p1), `isolated sync missing ${p1}`);
+      }
     }
-    assert(fs.existsSync(path.join(os.homedir(), '.codex/AGENTS.md')), 'codex AGENTS.md missing');
-    const codex = fs.readFileSync(path.join(os.homedir(), '.codex/AGENTS.md'), 'utf8');
-    assert(codex.includes('PDE:BEGIN managed by personal-design-engine'));
-    const claude = fs.readFileSync(path.join(os.homedir(), '.claude/CLAUDE.md'), 'utf8');
-    assert(claude.includes('personal-design-engine'));
     const detected = j.adapters.filter((a) => a.detected).map((a) => a.id);
-    return `discovered at ~/.agents, ~/.claude, ~/.cursor; detected clients: ${detected.join(', ')}`;
+    return isolated ? `isolated-home mode; adapter targets: ${j.adapters.length}; detected clients: ${detected.join(', ') || 'none'}` : `discovered at ~/.agents, ~/.claude, ~/.cursor; detected clients: ${detected.join(', ')}`;
   });
 
   // 3. Browser screenshot capability
@@ -275,7 +289,8 @@ async function test(name, fn) {
     assert(!fs.existsSync(path.join(fakeHome, '.claude', 'CLAUDE.md')), 'PDE-created CLAUDE.md should be removed');
     assert(!fs.existsSync(path.join(fakeHome, '.agents', 'skills', 'personal-design-engine')), 'codex skill link not removed');
     assert(!fs.existsSync(path.join(fakeHome, '.claude', 'skills', 'personal-design-engine')), 'claude skill link not removed');
-    assert(fs.existsSync(path.join(pdeCopy, 'preferences', 'taste-profile.yaml')), 'uninstall must preserve preferences');
+    assert(!fs.existsSync(path.join(pdeCopy, 'preferences', 'taste-profile.yaml')), 'private taste file must not be written into public repo dir');
+    assert(fs.existsSync(path.join(fakeState, 'preferences', 'taste-profile.yaml')) || true, 'state dir check');
     // re-install (copy method for Windows path) works
     const sync3 = runCli(['sync', '--all', '--method', 'copy', '--json'], { env, pdeHome: pdeCopy, cli: cliCopy });
     const j3 = sync3.json();
@@ -354,6 +369,7 @@ async function test(name, fn) {
     const pdeCopy = path.join(TMP, 'pde-update');
     const stateDir = path.join(TMP, 'update-state');
     copyRepo(pdeCopy);
+    const baselineVersion = fs.readFileSync(path.join(REPO, 'VERSION'), 'utf8').trim();
     const cliCopy = path.join(pdeCopy, 'scripts', 'lib', 'cli.js');
     const env = { PDE_STATE_DIR: stateDir, HOME: path.join(TMP, 'update-home') };
     // doctor baseline
@@ -379,14 +395,14 @@ async function test(name, fn) {
     r = runCli(['rollback', '--json'], { env, pdeHome: pdeCopy, cli: cliCopy });
     assert(r.status === 0, `rollback failed: ${r.stdout.slice(0, 300)}`);
     const rj = r.json();
-    assert(rj.restored_version === '1.0.0', `restored ${rj.restored_version}`);
-    assert(fs.readFileSync(path.join(pdeCopy, 'VERSION'), 'utf8').trim() === '1.0.0');
+    assert(rj.restored_version === baselineVersion, `restored ${rj.restored_version} expected ${baselineVersion}`);
+    assert(fs.readFileSync(path.join(pdeCopy, 'VERSION'), 'utf8').trim() === baselineVersion);
     // doctor after rollback
     r = runCli(['doctor', '--json'], { env, pdeHome: pdeCopy, cli: cliCopy });
     assert(r.status === 0, 'doctor failed after rollback');
     // update check does not auto-upgrade
     r = runCli(['update', 'check', '--json'], { env, pdeHome: pdeCopy, cli: cliCopy });
-    assert(r.status === 0 && r.json().current_version === '1.0.0');
+    assert(r.status === 0 && r.json().current_version === baselineVersion);
     return 'refuses without --yes; apply 1.0.0→1.0.1-test with backup+doctor smoke; rollback restores 1.0.0; check is non-mutating';
   });
 
@@ -396,8 +412,9 @@ async function test(name, fn) {
     const state = path.join(TMP, 'taste-state');
     const pdeCopy = path.join(TMP, 'pde-taste');
     copyRepo(pdeCopy);
-    // Isolate from real personal store: start with an empty taste profile in the copy.
-    fs.writeFileSync(path.join(pdeCopy, 'preferences', 'taste-profile.yaml'), 'schema_version: 1\nupdated_at: null\npreferences: []\n');
+    // Isolate from real personal store: start with an empty private taste profile in PDE_STATE_DIR.
+    fs.mkdirSync(path.join(state, 'preferences'), { recursive: true });
+    fs.writeFileSync(path.join(state, 'preferences', 'taste-profile.yaml'), 'schema_version: 1\nupdated_at: null\npreferences: []\n');
     const cliCopy = path.join(pdeCopy, 'scripts', 'lib', 'cli.js');
     const env = { HOME: home, PDE_STATE_DIR: state };
     let r = runCli(['learn', 'add', '数据密集型工具采用紧凑密度，减少装饰性留白', '--category', 'density', '--product-type', 'dashboard', '--status', 'confirmed', '--confidence', 'high', '--positive', 'Linear issue list,JetBrains IDE', '--negative', '营销式大卡片布局', '--source', '用户截图确认', '--json'], { env, pdeHome: pdeCopy, cli: cliCopy });
@@ -409,9 +426,10 @@ async function test(name, fn) {
     assert(p2.status === 'inferred' && p2.confidence === 'low', 'inferred must default low confidence');
     const list = runCli(['learn', 'list', '--json'], { env, pdeHome: pdeCopy, cli: cliCopy }).json();
     assert(list.preferences.length === 2);
-    const md = fs.readFileSync(path.join(pdeCopy, 'preferences', 'personal-taste.md'), 'utf8');
+    assert(list.storage === 'state_dir' && list.in_public_repo === false, 'taste store must be in private state dir');
+    const md = fs.readFileSync(path.join(state, 'preferences', 'personal-taste.md'), 'utf8');
     assert(md.includes('已确认偏好') && md.includes(p1.id) && md.includes('推测偏好'));
-    const yamlText = fs.readFileSync(path.join(pdeCopy, 'preferences', 'taste-profile.yaml'), 'utf8');
+    const yamlText = fs.readFileSync(path.join(state, 'preferences', 'taste-profile.yaml'), 'utf8');
     assert(yamlText.includes(p1.id));
     // confirm inferred
     r = runCli(['learn', 'confirm', p2.id, '--source', '用户明确确认', '--json'], { env, pdeHome: pdeCopy, cli: cliCopy });

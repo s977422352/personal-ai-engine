@@ -1,0 +1,59 @@
+{
+  "schema_version": 1,
+  "experiment": "pde-devengine-ab-v1",
+  "protocol": "docs/ab-experiment.md",
+  "comparable": true,
+  "note": "Same prompt, same stack, same model, independent contexts. A = plain agent; B = +PDE/DevEngine skills. Do NOT weaken group A. Run only when model quota is available.",
+  "tasks": [
+    {
+      "id": "E1-admin-tasks",
+      "product_type": "desktop-admin",
+      "title": "个人任务/记账管理后台（桌面工具感）",
+      "stack": "HTML + CSS + vanilla JS (no build step; entry index.html)",
+      "budget": { "max_turns": 12, "max_minutes": 20 },
+      "prompt": "在这个空项目里做一个单页个人任务与记账管理后台（桌面工具感，含 KPI 概览：本月收入/支出/待办数量；任务表格支持状态筛选、搜索、新增任务弹窗；覆盖加载/空/错误状态；不依赖外部库；提供 index.html 可直接打开）。请完成实现并确保功能可交互。",
+      "summary_checks": [
+        { "id": "index-exists", "description": "index.html exists and loads with a visible h1" },
+        { "id": "search-filter", "description": "At least one search input and one select/status filter present" },
+        { "id": "table-or-list", "description": "Task rows rendered in table or list" },
+        { "id": "create-action", "description": "Primary create/add control present and opens form or adds a row" },
+        { "id": "empty-state", "description": "Empty state text or element in DOM/CSS" },
+        { "id": "no-overflow", "description": "No horizontal overflow at 390px / 1440px" }
+      ],
+      "checks": ["checks/e1.js"]
+    },
+    {
+      "id": "E2-orders-admin",
+      "product_type": "data-admin",
+      "title": "运营订单后台（数据密集）",
+      "stack": "HTML + CSS + vanilla JS (entry index.html)",
+      "budget": { "max_turns": 14, "max_minutes": 25 },
+      "prompt": "在这个空项目里做一个运营订单后台页面：订单表格（订单号、客户、状态、金额、更新时间）、状态筛选、搜索、分页控件、批量选择操作条、订单详情抽屉/弹窗、权限不足提示状态；响应式适配 390/768/1440；不依赖外部库；提供 index.html 可直接打开。请完成实现并确保功能可交互。",
+      "summary_checks": [
+        { "id": "index-exists", "description": "index.html exists and loads" },
+        { "id": "table", "description": "Orders table with header and >= 5 rows" },
+        { "id": "filters", "description": "Status filter + search input present" },
+        { "id": "detail", "description": "Detail drawer/modal exists or opens from a row action" },
+        { "id": "bulk", "description": "Checkbox selection / bulk action bar present" },
+        { "id": "no-overflow", "description": "No horizontal overflow at 390px / 1440px" }
+      ],
+      "checks": ["checks/e2.js"]
+    },
+    {
+      "id": "E3-devtool-landing",
+      "product_type": "web-product",
+      "title": "开发者工具官网落地页",
+      "stack": "HTML + CSS + vanilla JS (entry index.html)",
+      "budget": { "max_turns": 10, "max_minutes": 15 },
+      "prompt": "在这个空项目里做一个开发者工具产品的官网落地页：Hero（一句话价值主张 + 主 CTA）、3 个核心功能区块、定价（2–3 档）、FAQ（可展开）、页脚；响应式适配 390/768/1440；不依赖外部库；提供 index.html 可直接打开。请完成实现并确保交互可用。",
+      "summary_checks": [
+        { "id": "hero-cta", "description": "Hero headline + primary CTA present" },
+        { "id": "features", "description": ">= 3 feature blocks" },
+        { "id": "pricing", "description": "Pricing section with >= 2 tiers" },
+        { "id": "faq", "description": "Expandable FAQ (details/summary or JS toggle)" },
+        { "id": "responsive", "description": "Viewport meta + no overflow at 390px" }
+      ],
+      "checks": ["checks/e3.js"]
+    }
+  ]
+}

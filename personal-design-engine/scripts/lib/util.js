@@ -49,10 +49,12 @@ function readJson(p, fallback = null) {
 }
 
 function atomicWrite(file, content) {
-  ensureDir(path.dirname(file));
-  const tmp = `${file}.tmp-${process.pid}-${Date.now()}`;
+  let target = file;
+  try { if (fs.lstatSync(file).isSymbolicLink()) target = fs.realpathSync(file); } catch { /* not existing / dangling */ }
+  ensureDir(path.dirname(target));
+  const tmp = `${target}.tmp-${process.pid}-${Date.now()}-${Math.random().toString(16).slice(2, 8)}`;
   fs.writeFileSync(tmp, content);
-  fs.renameSync(tmp, file);
+  fs.renameSync(tmp, target);
 }
 
 function writeJson(file, data) {

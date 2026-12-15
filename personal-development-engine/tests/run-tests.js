@@ -19,7 +19,9 @@ const startedAt = Date.now();
 
 function run(args, { cwd = TMP, env = {}, timeout = 180000 } = {}) {
   const t0 = Date.now();
-  const res = spawnSync(process.execPath, [CLI, ...args], { cwd, env: { ...process.env, ...env }, encoding: 'utf8', timeout, maxBuffer: 64 * 1024 * 1024 });
+  // Start from a clean env: parent DEVENGINE_HOME/PDE_HOME must not redirect copied-repo tests to the real installation.
+  const baseEnv = { ...process.env }; delete baseEnv.DEVENGINE_HOME; delete baseEnv.PDE_HOME; delete baseEnv.PDE_STATE_DIR; delete baseEnv.DEVENGINE_STATE_DIR;
+  const res = spawnSync(process.execPath, [CLI, ...args], { cwd, env: { ...baseEnv, ...env }, encoding: 'utf8', timeout, maxBuffer: 64 * 1024 * 1024 });
   return { status: res.status, stdout: res.stdout || '', stderr: res.stderr || '', ms: Date.now() - t0, json: () => { try { return JSON.parse(res.stdout); } catch { return null; } } };
 }
 
@@ -113,21 +115,25 @@ async function test(name, fn) {
     if (run(['phase', 'quality', '--next', 'Run quality review'], { cwd: dir }).status !== 0) throw new Error('phase quality failed');
     const rv = run(['review', '--run-tests', '--json'], { cwd: dir });
     const q = rv.json();
-    if (!q || q.verdict === 'blocked') throw new Error(`review blocked unexpectedly: ${JSON.stringify(q && { verdict: q.verdict, blockers: q.blockers })}`);
+    if (!q || q.status !== 'pass') throw new Error(`review did not pass: ${JSON.stringify(q && { status: q.status, checks: q.checks })}`);
     if (!q.tests || !q.tests.ran || !q.tests.ok) throw new Error(`tests not run/passed in review: ${JSON.stringify(q && q.tests)}`);
     if (q.independence.independent_review_completed !== false) throw new Error('independence must be explicit false when same session');
-    // G5 gate with evidence; create accepted change -> state
-    if (run(['gate', 'G5', 'passed', '--evidence', 'review report + tests passed', '--note', 'core capability verified'], { cwd: dir }).status !== 0) throw new Error('G5 failed');
-    // release gate skipped (no production release)
-    if (run(['gate', 'G6', 'skipped', '--note', 'local personal tool; no production release'], { cwd: dir }).status !== 0) throw new Error('G6 failed');
+    if (!q.code_snapshot || !q.code_snapshot.fingerprint) throw new Error('review missing code_snapshot');
+    // G5 gate with validated report evidence (free-text evidence is rejected by contract)
+    const freeTextG5 = run(['gate', 'G5', 'passed', '--evidence', 'review report + tests passed'], { cwd: dir });
+    if (freeTextG5.status === 0) throw new Error('G5 accepted free-text non-JSON evidence');
+    if (run(['gate', 'G5', 'passed', '--evidence', q.report_file, '--note', 'core capability verified'], { cwd: dir }).status !== 0) throw new Error('G5 failed with valid review report');
+    // release gate intentionally skipped (non-production personal tool; must use explicit flag, not silent skip)
+    if (run(['gate', 'G6', 'skipped', '--note', 'local personal tool; no production release'], { cwd: dir }).status === 0) throw new Error('G6 silent skip must be rejected');
+    if (run(['gate', 'G6', 'intentionally_skipped', '--note', 'local personal tool; no production release'], { cwd: dir }).status !== 0) throw new Error('G6 intentionally_skipped failed');
     if (run(['gate', 'G7', 'blocked', '--note', 'awaiting real user feedback'], { cwd: dir }).status !== 0) throw new Error('G7 failed');
     const stateText = readYamlSafe(path.join(dir, '.devengine/state.yaml'));
     const resume = run(['resume', '--json'], { cwd: dir }).json();
     if (!resume || resume.phase.current !== 'quality' || !resume.confirmed_requirements.current_change) throw new Error(`resume wrong: ${JSON.stringify(resume && { phase: resume.phase, change: resume.confirmed_requirements.current_change })}`);
-    if (resume.gates.G5.status !== 'passed' || resume.gates.G6.status !== 'skipped' || resume.gates.G7.status !== 'blocked') throw new Error(`gates not persisted correctly: ${JSON.stringify(Object.fromEntries(Object.entries(resume.gates).map(([k,v])=>[k,v.status])))}`);
+    if (resume.gates.G5.status !== 'passed' || resume.gates.G6.status !== 'intentionally_skipped' || resume.gates.G7.status !== 'blocked') throw new Error(`gates not persisted correctly: ${JSON.stringify(Object.fromEntries(Object.entries(resume.gates).map(([k,v])=>[k,v.status])))}`);
     if (!fs.existsSync(path.join(dir, 'docs/architecture/adr/0001-use-sqlite-with-append-only-ledger.md'))) throw new Error('ADR file missing');
     if (!fs.existsSync(path.join(dir, 'docs/design/DESIGN.md'))) throw new Error('DESIGN.md missing');
-    return `OpenSpec change validated; tasks tracked; test passed via review; G0,G2,G3,G4,G5 passed, G6 skipped, G7 blocked; ADR + DESIGN.md + resume present`;
+    return `OpenSpec change validated; tasks tracked; review status=pass with code snapshot; G0,G2,G3,G4,G5 passed, G6 intentionally_skipped, G7 blocked; ADR + DESIGN.md + resume present`;
   });
 
   // Scenario C
@@ -284,25 +290,24 @@ async function test(name, fn) {
     run(['init', '--mode', 'standard'], { cwd: dir });
     const rv = run(['review', '--run-tests', '--json'], { cwd: dir });
     const q = rv.json();
-    if (!q || q.verdict !== 'blocked') throw new Error(`expected blocked, got ${q && q.verdict}`);
-    if (rv.status === 0) throw new Error('review should exit non-zero when blocked');
-    if (!q.blockers.some((b) => /test command failed/.test(b))) throw new Error(`test failure not in blockers: ${JSON.stringify(q.blockers)}`);
-    if (!q.blockers.some((b) => /secret/i.test(b))) throw new Error(`secret not in blockers: ${JSON.stringify(q.blockers)}`);
+    if (!q || q.status !== 'fail') throw new Error(`expected fail, got ${q && q.status}`);
+    if (rv.status === 0) throw new Error('review should exit non-zero when fail');
+    if (!q.checks.some((c) => c.id === 'tests' && c.status === 'fail')) throw new Error(`test failure check not fail: ${JSON.stringify(q.checks.map((c) => [c.id, c.status]))}`);
+    if (!q.checks.some((c) => c.id === 'builtin_secrets' && c.status === 'fail')) throw new Error(`secret check not fail: ${JSON.stringify(q.checks.map((c) => [c.id, c.status]))}`);
     if (!q.tests || q.tests.ok !== false) throw new Error('tests not marked failed');
     if (q.builtin.secret_hits.length < 1) throw new Error('builtin secret scan missed key');
-    // state last_test recorded failure
     const state = readYamlSafe(path.join(dir, '.devengine/state.yaml'));
     if (!/ok: false/.test(state)) throw new Error('state.last_test should record ok:false');
-    // after removing secret and fixing test, review should not be blocked by those
     writeFile(dir, 'src/secret.js', "const key = process.env.API_KEY;\n");
     writeFile(dir, 'tests/fail.test.js', "const assert=require('assert'); assert.strictEqual(1,1); console.log('passed');\n");
     const rv2 = run(['review', '--run-tests', '--json'], { cwd: dir });
     const q2 = rv2.json();
-    if (!q2 || q2.verdict === 'blocked') throw new Error(`after fix still blocked: ${JSON.stringify(q2 && q2.blockers)}`);
+    if (!q2 || q2.status !== 'pass') throw new Error(`after fix expected pass, got ${JSON.stringify(q2 && { status: q2.status, checks: q2.checks })}`);
     if (q2.tests.ok !== true) throw new Error('tests should pass after fix');
-    if (q2.verdict !== 'pass_with_gaps') throw new Error(`expected pass_with_gaps (optional tools missing), got ${q2.verdict}`);
-    if (!q2.missing_checks.some((m) => /ruff|gitleaks|semgrep|trivy/.test(m))) throw new Error('missing optional tools not reported as gaps');
-    return `blocked initially (test fail + secret sk- key) exit=1; missing optional tools reported as gaps; after fix verdict=${q2.verdict}, tests passed=true, independence=${q2.independence.independent_review_completed}`;
+    const optNotInstalled = q2.checks.filter((c) => c.status === 'not_applicable' && /tool:/.test(c.id));
+    if (!optNotInstalled.length) throw new Error('optional tools missing should be not_applicable (not pass/fail)');
+    if (!q2.optional_tools_not_installed || !q2.optional_tools_not_installed.length) throw new Error('optional tools not reported');
+    return `fail initially (test fail + secret sk- key) exit=1; optional tools not installed = not_applicable (non-blocking); after fix status=${q2.status}, tests passed=true, independence=${q2.independence.independent_review_completed}`;
   });
 
   // Scenario I
@@ -366,10 +371,11 @@ async function test(name, fn) {
     if (fs.existsSync(path.join(REPO, 'engines/design/preferences'))) throw new Error('PDE preferences copied!');
     const adapter = fs.readFileSync(path.join(REPO, 'engines/design/adapter.yaml'), 'utf8');
     if (!/target_repo: ~\/personal-design-engine/.test(adapter)) throw new Error('design adapter not referencing PDE');
-    // PDE itself still healthy
-    const pdeCli = path.join(os.homedir(), 'personal-design-engine/bin/pde');
-    if (fs.existsSync(pdeCli)) {
-      const pr = spawnSync(pdeCli, ['doctor', '--json'], { encoding: 'utf8', timeout: 60000 });
+    // PDE itself still healthy (support standalone home layout and monorepo sibling layout)
+    const pdeCandidates = [path.join(REPO, '..', 'personal-design-engine'), path.join(os.homedir(), 'personal-design-engine')];
+    const pdeDir = pdeCandidates.find((p) => fs.existsSync(path.join(p, 'scripts', 'lib', 'cli.js')));
+    if (pdeDir) {
+      const pr = spawnSync(process.execPath, [path.join(pdeDir, 'scripts', 'lib', 'cli.js'), 'doctor', '--json'], { encoding: 'utf8', timeout: 60000 });
       const pj = JSON.parse(pr.stdout || '{}');
       if (!pj.ok) throw new Error('PDE doctor failed after DevEngine install!');
     }
@@ -392,6 +398,7 @@ async function test(name, fn) {
     const settings = JSON.stringify({ model: 'keep' });
     fs.writeFileSync(path.join(fakeHome, '.claude/settings.json'), settings);
     const env = { HOME: fakeHome, DEVENGINE_STATE_DIR: fakeState };
+    const baselineVersion = fs.readFileSync(path.join(REPO, 'VERSION'), 'utf8').trim();
     const call = (args) => spawnSync(process.execPath, [cliCopy, ...args], { cwd: TMP, env: { ...process.env, ...env }, encoding: 'utf8' });
     const s1 = call(['sync', '--json']); let j = JSON.parse(s1.stdout);
     if (!j.ok) throw new Error(s1.stderr);
@@ -431,6 +438,7 @@ async function test(name, fn) {
     const cliCopy = path.join(copy, 'scripts/lib/cli.js');
     const state = path.join(TMP, 'update-state');
     const env = { DEVENGINE_STATE_DIR: state, HOME: path.join(TMP, 'update-home') };
+    const baselineVersion = fs.readFileSync(path.join(REPO, 'VERSION'), 'utf8').trim();
     const call = (args) => spawnSync(process.execPath, [cliCopy, ...args], { cwd: TMP, env: { ...process.env, ...env }, encoding: 'utf8' });
     const base = call(['doctor', '--json']); if (base.status !== 0) throw new Error(`baseline doctor failed ${base.stdout.slice(0, 300)}`);
     // candidate
@@ -443,9 +451,9 @@ async function test(name, fn) {
     const aj = JSON.parse(ap.stdout); if (aj.to !== '1.0.1-test' || aj.smoke_ok !== true) throw new Error('update result wrong');
     if (fs.readFileSync(path.join(copy, 'VERSION'), 'utf8').trim() !== '1.0.1-test') throw new Error('version not updated');
     const rb = call(['rollback', '--json']); if (rb.status !== 0) throw new Error(`rollback failed ${rb.stdout}`);
-    const rj = JSON.parse(rb.stdout); if (rj.restored_version !== '1.0.0' || rj.smoke_exit !== 0) throw new Error(`rollback wrong ${JSON.stringify(rj)}`);
-    if (fs.readFileSync(path.join(copy, 'VERSION'), 'utf8').trim() !== '1.0.0') throw new Error('version not restored');
-    return `refused without --yes; applied 1.0.0→1.0.1-test w/ backup+doctor; rolled back to 1.0.0 w/ smoke pass`;
+    const rj = JSON.parse(rb.stdout); if (rj.restored_version !== baselineVersion || rj.smoke_exit !== 0) throw new Error(`rollback wrong ${JSON.stringify(rj)} expected ${baselineVersion}`);
+    if (fs.readFileSync(path.join(copy, 'VERSION'), 'utf8').trim() !== baselineVersion) throw new Error('version not restored');
+    return `refused without --yes; applied ${baselineVersion}→1.0.1-test w/ backup+doctor; rolled back to ${baselineVersion} w/ smoke pass`;
   });
 
   await test('N. 知识沉淀边界（project/global、verified/unverified、证据门槛、PDE 偏好分离）', async () => {
@@ -456,6 +464,7 @@ async function test(name, fn) {
     fs.writeFileSync(path.join(copy, 'engines/knowledge/preferences.yaml'), 'schema_version: 1\nupdated_at: null\npreferences: []\n');
     const cliCopy = path.join(copy, 'scripts/lib/cli.js');
     const env = { DEVENGINE_STATE_DIR: path.join(TMP, 'kn-state'), HOME: path.join(TMP, 'kn-home'), PDE_HOME: path.join(TMP, 'no-pde') };
+    const baselineVersion = fs.readFileSync(path.join(REPO, 'VERSION'), 'utf8').trim();
     const call = (args) => spawnSync(process.execPath, [cliCopy, ...args], { cwd: TMP, env: { ...process.env, ...env }, encoding: 'utf8' });
     // global verified without evidence must fail
     const bad = call(['learn', 'add', 'No evidence claim', '--category', 'verified-technique', '--scope', 'global', '--status', 'verified']);
@@ -475,7 +484,8 @@ async function test(name, fn) {
     const pref = JSON.parse(call(['learn', 'pref', 'add', '优先为关键路径写集成测试', '--category', 'testing', '--source', '用户确认', '--json']).stdout).preference;
     if (pref.id !== 'EP-001' || pref.status !== 'confirmed') throw new Error('pref add failed');
     // ensure PDE taste profile untouched
-    const pdeTaste = path.join(os.homedir(), 'personal-design-engine/preferences/taste-profile.yaml');
+    const pdeTasteCandidates = [path.join(REPO, '..', 'personal-design-engine/preferences/taste-profile.yaml'), path.join(os.homedir(), 'personal-design-engine/preferences/taste-profile.yaml'), path.join(os.homedir(), '.pde/preferences/taste-profile.yaml')];
+    const pdeTaste = pdeTasteCandidates.find((p) => fs.existsSync(p)) || pdeTasteCandidates[0];
     if (fs.existsSync(pdeTaste) && fs.readFileSync(pdeTaste, 'utf8').includes('优先为关键路径写集成测试')) throw new Error('engineering preference leaked into PDE taste!');
     return `global verified requires evidence; default project/unverified; verify→promote global; EP-001 recorded separately from PDE taste`;
   });

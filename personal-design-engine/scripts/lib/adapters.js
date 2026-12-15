@@ -104,7 +104,8 @@ function backupFile(file, label = 'config') {
   const dir = path.join(u.stateDir(), 'backups', label);
   u.ensureDir(dir);
   const name = `${path.basename(file).replace(/[^a-zA-Z0-9._-]/g, '_')}.${u.timestamp()}.bak`;
-  const dest = path.join(dir, name);
+  const rel = path.relative(u.userHome(), path.resolve(file)).replace(/[^a-zA-Z0-9._-]/g, '_') || name;
+  const dest = path.join(dir, `${rel}.${u.timestamp()}.bak`);
   fs.copyFileSync(file, dest);
   return dest;
 }
@@ -123,13 +124,20 @@ function installSkillLink(adapter, { mode = 'auto' } = {}) {
       const cur = fs.readlinkSync(target);
       const resolved = path.resolve(path.dirname(target), cur);
       if (resolved === source) return { target, method: 'symlink', changed: false };
+      // Foreign symlink (other tool or user-managed): never overwrite.
+      return { target, method: 'skipped', changed: false, reason: `existing symlink points elsewhere: ${cur}` };
     }
-    if (desired === 'symlink') {
-      // Only replace entries PDE previously installed (recorded in state) or our own link name.
+    if (st && st.isDirectory()) {
+      // Existing real directory: only replace if it is a copy recorded as PDE-managed in state.
+      const stState = cfg.loadAdapterState();
+      const recorded = stState.adapter_targets && stState.adapter_targets[adapter._id];
+      const managedCopy = !!(recorded && recorded.managed && recorded.method === 'copy');
+      if (!managedCopy) {
+        return { target, method: 'skipped', changed: false, reason: 'existing unmanaged directory (not overwritten)' };
+      }
       u.removePath(target);
     } else {
-      // sync copy mode
-      u.removePath(target);
+      return { target, method: 'skipped', changed: false, reason: 'existing non-directory entry (not overwritten)' };
     }
   }
 

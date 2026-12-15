@@ -63,7 +63,11 @@ devengine change new add-feature --description "..."   # OpenSpec change（propo
 devengine change validate / status / use <id> / instructions <id> [artifact]
 devengine adr new "标题" --status accepted --context ".." --decision ".."
 devengine phase <name> --next "..." ; devengine task <id> --status done|in_progress|blocked|todo
-devengine gate <G0-G7> passed|blocked|pending|skipped --evidence "..." --note "..."
+devengine gate <G0-G7> passed|blocked|pending|intentionally_skipped --evidence "..." --note "..."
+# G5 必须：先 devengine review 生成报告，再 gate G5 passed [--evidence <report.json>]（自由文本被拒绝）
+# 人工豁免：devengine gate G5 waived --authorized-by <who> --reason .. --risk .. --scope .. --expires YYYY-MM-DD
+# G6 passed 需 docs/release/RELEASE.md（≥3 勾选 + version/changelog/rollback）且 G5 passed/waived
+# 新增：devengine state check [--fix] | devengine state repair
 devengine issue known_issues|risks|blockers "描述" [--severity high]
 devengine review [--run-tests] [--ui <url|file>] [--independent] [--test-command "npm test"]
 devengine learn add|verify|promote|reject ... ; devengine learn pref add|list|archive

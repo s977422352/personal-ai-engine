@@ -1,0 +1,127 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test:
+    name: ${{ matrix.os }} / node ${{ matrix.node }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+        node: ['22.20.0']
+    defaults:
+      run:
+        shell: bash
+    env:
+      CI: 'true'
+      NO_COLOR: '1'
+      OPENSPEC_TELEMETRY: '0'
+      # Tests that depend on the machine's global Agent registration run in isolated EPHEMERAL_HOME mode.
+      PDE_TEST_ISOLATED_HOME: '1'
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+
+      - name: Install locked vendored dependencies (PDE)
+        working-directory: personal-design-engine/vendor/toolchain
+        run: npm ci --ignore-scripts --no-audit --no-fund
+
+      - name: Install locked vendored dependencies (DevEngine)
+        working-directory: personal-development-engine/vendor/tools
+        run: npm ci --ignore-scripts --no-audit --no-fund
+
+      - name: Install Chromium headless shell (for PDE visual review tests)
+        working-directory: personal-design-engine
+        run: node vendor/toolchain/node_modules/playwright-core/cli.js install chromium --only-shell
+
+      - name: Set up isolated HOME for CI (no global client configs on runners)
+        id: home
+        shell: bash
+        run: |
+          ISO="$RUNNER_TEMP/pai-ci-home"
+          mkdir -p "$ISO/.codex" "$ISO/.claude" "$ISO/.cursor"
+          printf '# ci user rules\n' > "$ISO/.codex/AGENTS.md"
+          echo "ISO_HOME=$ISO" >> "$GITHUB_ENV"
+          echo "HOME=$ISO" >> "$GITHUB_ENV"
+          echo "PDE_STATE_DIR=$ISO/.pde" >> "$GITHUB_ENV"
+          echo "DEVENGINE_STATE_DIR=$ISO/.devengine" >> "$GITHUB_ENV"
+          echo "PDE_HOME=$GITHUB_WORKSPACE/personal-design-engine" >> "$GITHUB_ENV"
+          echo "DEVENGINE_HOME=$GITHUB_WORKSPACE/personal-development-engine" >> "$GITHUB_ENV"
+
+      - name: Skill validation + doctor (PDE)
+        working-directory: personal-design-engine
+        run: |
+          node scripts/lib/cli.js validate-skill
+          node scripts/lib/cli.js doctor
+
+      - name: Skill validation + doctor (DevEngine)
+        working-directory: personal-development-engine
+        run: |
+          node scripts/lib/cli.js validate-skill
+          node scripts/lib/cli.js doctor
+
+      - name: Launcher + Chinese/space path test
+        shell: bash
+        run: |
+          BASE="$RUNNER_TEMP/pai path 测试"
+          mkdir -p "$BASE/项目 一"
+          cp -R personal-design-engine "$BASE/项目 一/pde"
+          cp -R personal-development-engine "$BASE/项目 一/devengine"
+          "$BASE/项目 一/pde/bin/pde" --version
+          "$BASE/项目 一/devengine/bin/devengine" --version
+          "$BASE/项目 一/devengine/bin/devengine" route "修复登录页按钮颜色 bug" --json > route.json
+          node -e "const d=require('./route.json'); if(d.mode!=='quick'||!d.is_ui) process.exit(1)"
+
+      - name: Register + sync + uninstall fallback test (isolated HOME)
+        shell: bash
+        run: |
+          # copy mode works without symlinks (Windows fallback), sync twice is idempotent
+          node personal-design-engine/scripts/lib/cli.js sync --all --method copy --json > pde-sync.json
+          node personal-design-engine/scripts/lib/cli.js sync --all --method copy --json > pde-sync2.json
+          node personal-development-engine/scripts/lib/cli.js sync --all --method copy --json > dev-sync.json
+          node personal-development-engine/scripts/lib/cli.js sync --all --method copy --json > dev-sync2.json
+
+      - name: PDE acceptance tests
+        working-directory: personal-design-engine
+        env:
+          HOME: ${{ env.ISO_HOME }}
+        run: node tests/run-tests.js
+
+      - name: DevEngine acceptance tests
+        working-directory: personal-development-engine
+        env:
+          HOME: ${{ env.ISO_HOME }}
+        run: node tests/run-tests.js
+
+      - name: DevEngine stability / negative tests
+        working-directory: personal-development-engine
+        env:
+          HOME: ${{ env.ISO_HOME }}
+        run: node tests/stability-tests.js
+
+      - name: Monorepo manager (pai) status + doctor
+        shell: bash
+        env:
+          HOME: ${{ env.ISO_HOME }}
+        run: |
+          node bin/pai.js status --json
+          node bin/pai.js doctor --json
+
+      - name: Upload test evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-evidence-${{ matrix.os }}
+          path: |
+            personal-design-engine/tests/evidence/
+            personal-development-engine/tests/evidence/
+          if-no-files-found: ignore

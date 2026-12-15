@@ -30,12 +30,13 @@ function cmdHelp() {
     '  resume [--json]               跨模型交接摘要（分层上下文 + 写入 .devengine/handoff.yaml 与 AGENTS.md 快照）',
     '  doctor [--json]               健康检查（PDE 适配、OpenSpec、工具链、适配器、知识）',
     '  scope ...                     需求池与变更影响（add|list|set|impact|change add|change approve|change reject|version）',
-    '  gate <G0-G7> <status>         阶段门禁（--evidence "..." --note "..."）',
+    '  gate <G0-G7> <status>         阶段门禁：passed|blocked|waived|pending|intentionally_skipped（--evidence --note；waiver 需 --authorized-by --reason --risk --scope --expires）',
+    '  state check [--fix] | repair  一致性检测（OpenSpec↔state↔handoff↔AGENTS）与状态损坏修复',
     '  phase <name>                  更新当前生命周期阶段（--next "..."）',
     '  task <id> --status done|in_progress|blocked|todo [--title ..]  任务状态（引用 OpenSpec tasks）',
     '  issue <known_issues|risks|blockers> "..."',
     '  change new|status|validate|instructions ...   转发 vendored OpenSpec CLI（单一规范后端）',
-    '  review [--ui <url|file>] [--run-tests]        质量审查（PDE 视觉 + 可用安全工具 + 内置检查）',
+    '  review [--ui <url|file>] [--run-tests] [--required-tools ruff,gitleaks] [--skip-tool x] [--independent]  质量审查（统一状态：pass|fail|incomplete|not_applicable|error）',
     '  adr new "标题" [--context .. --decision .. --status proposed|accepted]  新建架构决策记录',
     '  learn add|verify|promote|reject|list ...       跨项目研发经验库',
     '  sync [--adapter x,y] [--all] [--method auto]   幂等注册全局 Skill 与托管区块',
@@ -234,10 +235,14 @@ function cmdStatus(opts) {
   const scan = scanner.scanRepo(pr.root);
   const cls = scanner.classifyProject(scan);
   const projectCfg = pr.configured ? cfg.loadProjectConfig(pr.root) : null;
-  const state = pr.configured ? cfg.loadState(pr.root) : null;
+  const stateInsp = pr.configured ? cfg.inspectState(pr.root) : { exists: false, corrupted: false, error: null, state: null };
+  const state = stateInsp.state;
+  const gatesNow = pr.configured ? handoff.gateStatus(pr.root) : null;
   const data = {
     version: VERSION, home: u.devHome(), initialized: pr.configured, project: pr.root, project_state: cls.project_state,
-    classification: cls, project_yaml: projectCfg, lifecycle: state ? { mode: state.mode, phase: state.phase, next_action: state.next_action, updated_at: state.updated_at, gates: Object.fromEntries(Object.entries(state.stage_gates || {}).map(([k, v]) => [k, typeof v === 'object' ? v.status : v])) } : null,
+    classification: cls, project_yaml: projectCfg,
+    integrity: { state_corrupted: !!stateInsp.corrupted, state_error: stateInsp.error || null },
+    lifecycle: state ? { mode: state.mode, phase: state.phase, next_action: state.next_action, updated_at: state.updated_at, gates: gatesNow ? Object.fromEntries(Object.entries(gatesNow).map(([k, g]) => [k, g.status])) : {} } : null,
     design: scan.design, openspec: { available: openspec.available(), version: openspec.version(), initialized: openspec.projectHasOpenspec(pr.root) },
     adapters: adapters.listAdapterDefinitions().map((a) => ({ id: a._id, detected: adapters.detectInstalled(a).detected, skill_registered: fs.existsSync(path.join(adapters.skillTargetDir(a), 'SKILL.md')) })),
     scope: state ? { backlog: (cfg.loadBacklog(pr.root).items || []).length, change_requests_open: (state.change_requests || []).filter((c) => c.status === 'proposed' || c.status === 'deferred').length } : null,
@@ -245,17 +250,21 @@ function cmdStatus(opts) {
   if (opts.flags.json) { process.stdout.write(JSON.stringify(data, null, 2) + '\n'); return; }
   u.print(`${u.paint('bold', 'DevEngine')} v${VERSION} · ${u.devHome()}`);
   u.print(`当前项目：${data.project}${data.initialized ? '（已初始化）' : '（未初始化）'} · 分类：${cls.project_state}`);
+  if (data.integrity.state_corrupted) u.warn(`state.yaml 已损坏（${data.integrity.state_error}）→ 运行 devengine state repair 修复`);
   u.print(`PDE：${data.design.available ? `v${data.design.version} 可用` : '不可用（降级）'} · OpenSpec：${data.openspec.version || 'n/a'}${data.openspec.initialized ? '（项目已启用）' : ''}`);
   if (state) { u.print(`模式：${state.mode} · 阶段：${state.phase} · 下一步：${state.next_action || '未设置'}`); u.print(`门禁：${Object.entries(data.lifecycle.gates).map(([k, v]) => `${k}=${v}`).join(' ')}`); }
   u.print(`已注册 DevEngine Skill：${data.adapters.filter((a) => a.skill_registered).map((a) => a.id).join(', ') || '无'}`);
+  u.print(`详情：devengine state check（上下文一致性）· devengine doctor（健康）`);
 }
 
 // ---------- resume ----------
 function cmdResume(opts) {
   const pr = cfg.findProjectRoot();
   const resume = handoff.buildResume(pr.root);
-  const file = handoff.writeHandoffFile(pr.root, resume);
-  const agents = handoff.upsertHandoffBlock(pr.root, resume);
+  // Do not persist handoff over a corrupted state file; report only.
+  const corrupted = cfg.inspectState(pr.root).corrupted;
+  const file = corrupted ? null : handoff.writeHandoffFile(pr.root, resume);
+  const agents = corrupted ? { file: null, changed: false } : handoff.upsertHandoffBlock(pr.root, resume);
   const out = { ...resume, handoff_file: file, agents_file: agents.file, agents_updated: agents.changed };
   if (opts.flags.json) { process.stdout.write(JSON.stringify(out, null, 2) + '\n'); return; }
   u.print(`${u.paint('bold', '项目交接摘要')} — ${resume.project.name}`);
@@ -266,7 +275,9 @@ function cmdResume(opts) {
   u.print(`设计子系统：${resume.design.available ? `PDE v${resume.design.version}（${resume.design.design_spec || '未找到 DESIGN.md'}）` : 'PDE 不可用（降级）'}`);
   u.print(`进行中：${resume.in_progress ? `${resume.in_progress.id} ${resume.in_progress.title}` : '无'} · 已完成任务：${resume.completed_tasks.length}`);
   u.print(`阻塞项：${resume.blockers.length} · 已知问题：${resume.known_issues.length} · 风险：${resume.risks.length}`);
-  if (resume.last_review) u.print(`最近审查：${resume.last_review.verdict} ${resume.last_review.total_score ?? ''}（${resume.last_review.ran_at}）`);
+  if (resume.last_review) u.print(`最近审查：${resume.last_review.verdict} ${resume.last_review.total_score ?? ''}（${resume.last_review.ran_at}）${resume.last_review.stale ? ' [stale: code changed]' : ''}`);
+  if (resume.code_snapshot) u.print(`代码快照：${resume.code_snapshot.commit ? resume.code_snapshot.commit.slice(0, 12) + '@' + (resume.code_snapshot.branch || '?') + (resume.code_snapshot.dirty ? ' (dirty)' : '') : 'non-git'} fp=${resume.code_snapshot.fingerprint}`);
+  u.print(`一致性：${resume.integrity && resume.integrity.consistent ? 'ok' : 'issues present'}${resume.integrity && resume.integrity.invalidated_gates.length ? ` · 失效门禁：${resume.integrity.invalidated_gates.join(', ')}` : ''}`);
   u.print(`下一步：${resume.next_action || '未设置'}`);
   if (resume.warnings.length) { u.warn('注意：'); for (const w of resume.warnings) u.print(`  - ${w}`); }
   u.print(`交接文件：${file}（AGENTS.md 快照已同步）`);
@@ -438,11 +449,17 @@ function cmdGate(opts) {
   if (!id) { const g = handoff.gateStatus(root); if (opts.flags.json) { process.stdout.write(JSON.stringify({ ok: true, gates: g }, null, 2) + '\n'); return; } for (const x of Object.values(g)) u.print(`${x.id} [${x.status}] ${x.name} · 需要：${x.required_evidence.join(', ')}${x.note ? ` · ${x.note}` : ''}`); return; }
   try {
     const evidence = opts.flags.evidence ? (Array.isArray(opts.flags.evidence) ? opts.flags.evidence : [String(opts.flags.evidence)]) : [];
-    const r = handoff.setGate(root, id, status, { evidence, note: opts.flags.note || '' });
+    const actualStatus = opts.flags['intentionally-skipped'] ? 'intentionally_skipped' : status;
+    const r = handoff.setGate(root, id, actualStatus, {
+      evidence, note: opts.flags.note || '',
+      authorizedBy: opts.flags['authorized-by'], reason: opts.flags.reason, risk: opts.flags.risk, scope: opts.flags.scope, expires: opts.flags.expires,
+      intentionallySkipped: !!opts.flags['intentionally-skipped'],
+    });
     const pc = cfg.loadProjectConfig(root); if (pc) { pc.active_change = pc.active_change || null; }
     if (opts.flags.json) { process.stdout.write(JSON.stringify({ ok: true, gate: id, ...r }, null, 2) + '\n'); return; }
-    u.ok(`${id} → ${status}${r.note ? `（${r.note}）` : ''}`);
-    if (status === 'blocked') u.warn('已记录阻塞项到 state.blockers');
+    u.ok(`${id} → ${actualStatus}${r.note ? `（${r.note}）` : ''}`);
+    if (actualStatus === 'waived') u.warn(`人工豁免已记录（authorized_by=${r.waiver.authorized_by}, expires=${r.waiver.expires}）——不是测试通过`);
+    if (actualStatus === 'blocked') u.warn('已记录阻塞项到 state.blockers');
   } catch (e) { u.fail(e.message); process.exitCode = 1; }
 }
 
@@ -474,28 +491,63 @@ function cmdIssue(opts) {
 function cmdReview(opts) {
   const pr = cfg.findProjectRoot(); const root = pr.root;
   if (opts.flags.ui && !opts.flags.json) u.info('正在运行质量审查（含 PDE 视觉审查时可能需要数秒）...');
-  return quality.runQuality(root, { uiTarget: opts.flags.ui, runTests: !!opts.flags['run-tests'], testCommand: opts.flags['test-command'], independent: !!opts.flags.independent, noExternalTools: !!opts.flags['no-external-tools'], timeout: opts.flags.timeout ? Number(opts.flags.timeout) : undefined }).then((report) => {
+  const requiredTools = opts.flags['required-tools'] ? String(opts.flags['required-tools']).split(',').map((x) => x.trim()).filter(Boolean) : null;
+  const skipTools = opts.flags['skip-tool'] ? (Array.isArray(opts.flags['skip-tool']) ? opts.flags['skip-tool'] : String(opts.flags['skip-tool']).split(',').map((x) => x.trim())).filter(Boolean) : null;
+  return quality.runQuality(root, {
+    uiTarget: opts.flags.ui, runTests: !!opts.flags['run-tests'],
+    testCommand: opts.flags['test-command'], independent: !!opts.flags.independent, noExternalTools: !!opts.flags['no-external-tools'],
+    requiredTools, skipTools, timeout: opts.flags.timeout ? Number(opts.flags.timeout) : undefined,
+  }).then((report) => {
     const outFile = opts.flags.out ? path.resolve(String(opts.flags.out)) : path.join(root, '.devengine', 'reviews', `run-${u.timestamp()}.json`);
     u.writeJson(outFile, report);
-    // update project state
-    const state = cfg.loadState(root);
-    if (state && (state.mode || state.phase)) {
-      if (report.pde) state.last_review = { ran_at: report.ran_at, verdict: report.pde.verdict, total_score: report.pde.total_score, coverage: report.pde.coverage, triggers: report.pde.gates || [], report: path.relative(root, outFile) };
-      if (report.tests && report.tests.ran) state.last_test = { ran_at: report.ran_at, command: report.tests.command, ok: report.tests.ok, exit: report.tests.exit, summary: report.tests.ok ? 'passed' : 'FAILED' };
-      cfg.saveState(root, state);
-    }
-    if (opts.flags.json) { process.stdout.write(JSON.stringify({ ok: true, report_file: outFile, ...report }, null, 2) + '\n'); process.exitCode = report.verdict === 'blocked' ? 1 : 0; return; }
-    u.print(`${u.paint('bold', '质量审查')}：${report.verdict} · ${report.ran_at}`);
+    // record into state under lock unless project has no state
+    try {
+      if (fs.existsSync(cfg.statePath(root)) && !cfg.inspectState(root).corrupted) handoff.recordReview(root, report, outFile);
+    } catch (e) { u.warn(`state update skipped: ${e.message}`); }
+    const ok = report.status === 'pass';
+    if (opts.flags.json) { process.stdout.write(JSON.stringify({ ok, report_file: outFile, ...report }, null, 2) + '\n'); process.exitCode = ok ? 0 : 1; return; }
+    u.print(`${u.paint('bold', '质量审查')}：${report.status}（${report.passed ? '完整通过' : '未通过/不完整'}） · ${report.ran_at}`);
     if (report.independence) u.print(`审查独立性：${report.independence.note}`);
     u.print(`内置检查：scanned ${report.summary.files_scanned} files · secret_hits=${report.summary.secret_hits} · TODO/FIXME=${report.summary.todo_fixme}`);
     if (report.tests) u.print(`测试：${report.tests.ran ? `${report.tests.ok ? 'passed' : 'FAILED'} (${report.tests.command})` : report.tests.reason}`);
-    if (report.tools.length) u.print(`外部工具：${report.tools.map((t) => `${t.name}=${t.findings_count === null ? `exit ${t.exit}` : t.findings_count}`).join(' ')}`);
-    if (report.tools_skipped.length) u.print(`未安装（跳过，不算通过）：${report.tools_skipped.map((t) => t.name).join(', ')}`);
+    if (report.tools.length) u.print(`外部工具：${report.tools.map((t) => `${t.name}=${t.status}${t.findings_count === null ? '' : `(${t.findings_count})`}`).join(' ')}`);
+    if (report.optional_tools_not_installed && report.optional_tools_not_installed.length) u.print(`可选工具未安装（not_applicable，不计入通过）：${report.optional_tools_not_installed.join(', ')}`);
+    if (report.tools_skipped && report.tools_skipped.length) u.print(`工具被跳过：${report.tools_skipped.map((t) => `${t.name}${t.required ? '[required]' : '[optional]'}`).join(', ')}`);
     if (report.pde) u.print(`PDE 视觉审查：${report.pde.available ? `${report.pde.verdict} ${report.pde.total_score ?? ''}/100（覆盖 ${report.pde.coverage ?? '?'}，mode=${report.pde.visual_mode}）` : `不可用 → ${report.pde.recommendation}`}`);
+    for (const c of report.checks) if (c.status !== 'pass' && c.status !== 'not_applicable') u.print(`  [${c.status}] ${c.id}: ${c.details}`);
     for (const b of report.blockers) u.warn(`阻塞：${b}`);
-    for (const m of report.missing_checks || []) u.info(`缺口：${m}`);
+    for (const m of report.incomplete_reasons || []) u.info(`未完成/缺口：${m}`);
+    if (!ok) u.warn(`整体状态 ${report.status}：不能视为完整通过（exit ${report.exit_code}）`);
     u.ok(`报告：${outFile}`);
+    process.exitCode = report.exit_code;
   });
+}
+
+// ---------- state consistency / repair ----------
+function cmdState(opts) {
+  const pr = requireProject(); const root = pr.root;
+  const sub = opts._[1] || 'check';
+  if (sub === 'check') {
+    const res = handoff.inspectConsistency(root, { fix: !!opts.flags.fix });
+    const stateInfo = cfg.inspectState(root);
+    const out = { ok: res.ok && !stateInfo.corrupted, ...res, state_corrupted: stateInfo.corrupted, state_error: stateInfo.error || null };
+    if (opts.flags.json) { process.stdout.write(JSON.stringify(out, null, 2) + '\n'); process.exitCode = out.ok ? 0 : 1; return; }
+    u.print(`一致性检测：${out.ok ? '通过' : '存在问题'}`);
+    if (stateInfo.corrupted) u.warn(`state.yaml 损坏：${stateInfo.error}（运行 devengine state repair）`);
+    for (const i of res.issues) u.warn(`issue [${i.code}] ${i.message}`);
+    for (const w of res.warnings) u.info(`warning [${w.code}] ${w.message}`);
+    for (const f of res.fixed) u.ok(`fixed: ${f}`);
+    process.exitCode = out.ok ? 0 : 1; return;
+  }
+  if (sub === 'repair') {
+    try {
+      const res = handoff.repairState(root);
+      if (opts.flags.json) { process.stdout.write(JSON.stringify({ ok: true, ...res }, null, 2) + '\n'); return; }
+      u.ok(`state.yaml 已修复${res.backup ? `（损坏文件备份：${res.backup}）` : ''}；已从 OpenSpec tasks.md 对账 ${res.reconciled.fixed.length} 项`);
+      return;
+    } catch (e) { u.fail(e.message); process.exitCode = 1; return; }
+  }
+  u.fail('用法：devengine state check [--fix] | devengine state repair'); process.exitCode = 2;
 }
 
 // ---------- ADR ----------
@@ -593,7 +645,7 @@ function cmdSync(opts) {
     if (!det.detected && !includeUndetected) { actions.push({ adapter: a._id, skipped: true, reason: 'client not detected (use --all to force)' }); continue; }
     if (a._id === 'generic') { actions.push({ adapter: a._id, skipped: true, reason: 'generic adapter lives in repo' }); continue; }
     const link = adapters.installSkillLink(a, { mode: methodPref });
-    state.adapter_targets[a._id] = { managed: true, method: link.method, target: link.target, updated_at: u.isoNow() };
+    if (link.method !== 'skipped') state.adapter_targets[a._id] = { managed: true, method: link.method, target: link.target, updated_at: u.isoNow() };
     let instruction = null;
     const gi = adapters.globalInstructionsPath(a);
     if (ensureInstructions && gi) {
@@ -604,14 +656,15 @@ function cmdSync(opts) {
       state.instruction_files[a._id] = { path: gi, managed: true, updated_at: u.isoNow() };
       instruction = { path: gi, changed: next !== existing, backup };
     }
-    actions.push({ adapter: a._id, skipped: false, detected: det.detected, skill: link, instruction });
+    actions.push({ adapter: a._id, skipped: link.method === 'skipped', reason: link.reason || null, detected: det.detected, skill: link, instruction });
   }
   state.version = state.version || 1; state.last_sync = u.isoNow();
   cfg.saveAdapterState(state);
   if (opts.flags.json) { process.stdout.write(JSON.stringify({ ok: true, actions }, null, 2) + '\n'); return; }
   for (const act of actions) {
-    if (act.skipped) { u.print(`- ${act.adapter}: 跳过（${act.reason}）`); continue; }
-    u.ok(`${act.adapter}: skill → ${act.skill.target} [${act.skill.method}${act.skill.changed ? ', updated' : ', unchanged'}]`);
+    if (act.skipped && !act.instruction) { u.print(`- ${act.adapter}: 跳过（${act.reason}）`); continue; }
+    if (act.skill && act.skill.method === 'skipped') u.warn(`${act.adapter}: skill 未安装（${act.reason}）——未覆盖用户已有目录`);
+    else u.ok(`${act.adapter}: skill → ${act.skill.target} [${act.skill.method}${act.skill.changed ? ', updated' : ', unchanged'}]`);
     if (act.instruction) u.print(`  全局指令：${act.instruction.path}${act.instruction.changed ? ' (已更新托管区块，原内容已备份)' : ' (无变化)'}`);
   }
 }
@@ -671,7 +724,11 @@ function cmdUpdate(opts) {
       const src = path.join(u.devHome(), rel);
       if (fs.existsSync(src)) u.copyRecursive(src, path.join(backupDir, rel));
     }
-    u.copyRecursive(source, u.devHome(), { filter: (src) => { const rel = path.relative(source, src).split(path.sep).join('/'); if (rel.includes('node_modules') || rel.startsWith('.git')) return false; return true; } });
+    const PROTECTED = ['engines/knowledge/store.yaml', 'engines/knowledge/preferences.yaml', 'config/local.yaml'];
+    const protectedData = {};
+    for (const rel of PROTECTED) { const p = path.join(u.devHome(), rel); if (fs.existsSync(p)) protectedData[rel] = fs.readFileSync(p); }
+    u.copyRecursive(source, u.devHome(), { filter: (src) => { const rel = path.relative(source, src).split(path.sep).join('/'); if (rel.includes('node_modules') || rel.startsWith('.git')) return false; if (PROTECTED.includes(rel)) return false; return true; } });
+    for (const [rel, buf] of Object.entries(protectedData)) { const p = path.join(u.devHome(), rel); u.ensureDir(path.dirname(p)); if (!fs.existsSync(p)) fs.writeFileSync(p, buf); }
     const nextVersion = u.readText(path.join(u.devHome(), 'VERSION'), '').trim() || current;
     const smoke = u.run(process.execPath, [path.join(u.devHome(), 'scripts', 'lib', 'cli.js'), 'doctor', '--json'], { timeout: 60000 });
     const meta = { from: current, to: nextVersion, at: u.isoNow(), backup_dir: backupDir, smoke_exit: smoke.status, smoke_ok: smoke.status === 0 };
@@ -745,6 +802,7 @@ async function main() {
     case 'change': return cmdChange(opts);
     case 'scope': return cmdScope(opts);
     case 'gate': return cmdGate(opts);
+    case 'state': return cmdState(opts);
     case 'phase': return cmdPhase(opts);
     case 'task': return cmdTask(opts);
     case 'issue': return cmdIssue(opts);

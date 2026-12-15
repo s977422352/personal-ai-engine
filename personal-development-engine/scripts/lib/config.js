@@ -19,7 +19,6 @@ function findProjectRoot(startDir = process.cwd()) {
   while (true) {
     if (fs.existsSync(path.join(dir, '.devengine', 'project.yaml'))) return { root: dir, configured: true };
     if (fs.existsSync(path.join(dir, 'openspec', 'config.yaml')) && fs.existsSync(path.join(dir, 'openspec'))) {
-      // An OpenSpec-only project is recognised if it also has openspec/specs or changes.
       if (fs.existsSync(path.join(dir, 'openspec', 'specs')) || fs.existsSync(path.join(dir, 'openspec', 'changes'))) {
         return { root: dir, configured: false, backend_detected: 'openspec' };
       }
@@ -34,16 +33,22 @@ function findProjectRoot(startDir = process.cwd()) {
 
 function projectConfigPath(root) { return path.join(root, '.devengine', 'project.yaml'); }
 function loadProjectConfig(root) { return u.readYaml(projectConfigPath(root), null); }
+function inspectProjectConfig(root) {
+  const p = projectConfigPath(root);
+  if (!fs.existsSync(p)) return { exists: false, corrupted: false, error: null, config: null };
+  const r = u.parseYamlResult(u.readText(p, ''));
+  if (!r.ok) return { exists: true, corrupted: true, error: r.error, config: null };
+  if (!r.data || typeof r.data !== 'object' || Array.isArray(r.data)) return { exists: true, corrupted: true, error: 'project.yaml root is not a mapping', config: null };
+  return { exists: true, corrupted: false, error: null, config: r.data };
+}
 function saveProjectConfig(root, cfg) { u.writeYaml(projectConfigPath(root), cfg); }
 
 // ---------- project runtime state (single status file) ----------
 // Canonical project state lives in <project>/.devengine/state.yaml.
 // OpenSpec owns openspec/specs, openspec/changes, openspec/config.yaml.
-// DevEngine never duplicates OpenSpec's spec/tasks state; it references change ids and file paths.
 function statePath(root) { return path.join(root, '.devengine', 'state.yaml'); }
-function loadState(root) {
-  const s = u.readYaml(statePath(root), null);
-  if (s && typeof s === 'object') return s;
+
+function defaultState() {
   return {
     schema_version: 1,
     mode: 'standard',
@@ -65,9 +70,67 @@ function loadState(root) {
     updated_at: null,
   };
 }
+
+/**
+ * Read state file WITHOUT masking corruption.
+ * Returns { exists, corrupted, state (default when corrupted), error, raw }.
+ */
+function readStateFile(root) {
+  const p = statePath(root);
+  if (!fs.existsSync(p)) return { exists: false, corrupted: false, state: defaultState(), error: null, raw: '' };
+  const raw = u.readText(p, '');
+  if (!raw.trim()) return { exists: true, corrupted: false, state: defaultState(), error: null, raw };
+  const r = u.parseYamlResult(raw);
+  if (!r.ok || !r.data || typeof r.data !== 'object' || Array.isArray(r.data)) {
+    return { exists: true, corrupted: true, state: defaultState(), error: r.error || 'state.yaml root is not a mapping', raw };
+  }
+  const s = r.data;
+  if (!Array.isArray(s.completed_tasks)) s.completed_tasks = [];
+  if (!s.stage_gates || typeof s.stage_gates !== 'object') s.stage_gates = {};
+  return { exists: true, corrupted: false, state: s, error: null, raw };
+}
+
+function inspectState(root) {
+  const r = readStateFile(root);
+  return { exists: r.exists, corrupted: r.corrupted, error: r.error, state: r.state };
+}
+
+function loadState(root) { return readStateFile(root).state; }
+
+function loadStateStrict(root) {
+  const r = readStateFile(root);
+  if (r.corrupted) {
+    const err = new Error(`state.yaml is corrupted (${r.error}). Refusing to continue; run: devengine state repair`);
+    err.code = 'STATE_CORRUPTED';
+    throw err;
+  }
+  return r.state;
+}
+
 function saveState(root, state) {
+  const r = readStateFile(root);
+  if (r.corrupted) {
+    const err = new Error(`state.yaml is corrupted (${r.error}). Refusing to overwrite; run: devengine state repair`);
+    err.code = 'STATE_CORRUPTED';
+    throw err;
+  }
   state.updated_at = u.isoNow();
   u.writeYaml(statePath(root), state);
+}
+
+/**
+ * Atomic read-modify-write under an exclusive file lock. Use this for every state mutation so
+ * concurrent CLI invocations cannot lose updates. Mutator throwing aborts without writing.
+ */
+function mutateState(root, mutator) {
+  const lock = `${statePath(root)}.lock`;
+  return u.withFileLock(lock, () => {
+    const state = loadStateStrict(root);
+    const result = mutator(state);
+    state.updated_at = u.isoNow();
+    u.writeYaml(statePath(root), state);
+    return result === undefined ? state : result;
+  });
 }
 
 // ---------- backlog / scope pool ----------
@@ -101,7 +164,7 @@ function loadAdapterState() {
 }
 function saveAdapterState(state) { u.writeJson(adapterStatePath(), state); }
 
-// ---------- personal engineering preferences (separate from PDE taste) ----------
+// ---------- personal engineering preferences (separate from PDE aesthetic taste) ----------
 function prefsPath() { return path.join(u.devHome(), 'engines', 'knowledge', 'preferences.yaml'); }
 function loadPrefs() {
   const p = u.readYaml(prefsPath(), null);
@@ -112,7 +175,8 @@ function savePrefs(prefs) { prefs.updated_at = u.isoNow(); u.writeYaml(prefsPath
 
 module.exports = {
   defaultsPath, localConfigPath, loadDefaults, findProjectRoot, projectConfigPath, loadProjectConfig,
-  saveProjectConfig, statePath, loadState, saveState, backlogPath, loadBacklog, saveBacklog,
+  inspectProjectConfig, saveProjectConfig, statePath, defaultState, readStateFile, inspectState, loadState, loadStateStrict,
+  saveState, mutateState, backlogPath, loadBacklog, saveBacklog,
   knowledgeStorePath, loadKnowledgeStore, saveKnowledgeStore, adapterStatePath, loadAdapterState,
   saveAdapterState, prefsPath, loadPrefs, savePrefs,
 };

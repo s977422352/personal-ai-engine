@@ -1,9 +1,19 @@
 'use strict';
 
 /**
- * Project persistent memory, stage gates, and cross-model handoff.
- * Authoritative project state: <project>/.devengine/state.yaml (single file, avoids conflicting status copies).
- * OpenSpec owns openspec/specs + openspec/changes. PDE owns DESIGN.md + .pde/.
+ * Project persistent memory, evidence-driven stage gates, consistency checks and cross-model handoff.
+ *
+ * Sources of truth:
+ *   - .devengine/state.yaml       project state (single authoritative status file)
+ *   - openspec/specs + changes    requirements & task checklists (OpenSpec)
+ *   - .devengine/handoff.yaml     generated snapshot for handoff
+ *   - AGENTS.md (managed block)   generated handoff snapshot for AGENTS.md-reading clients
+ *
+ * Gates G0–G4 stay flexible (passed allowed with a note/evidence string).
+ * Gate G5 requires a validated review report bound to the CURRENT code snapshot.
+ * Gate G6 requires a valid release checklist AND G5 passed/waived (with current snapshot).
+ * Manual waivers are recorded explicitly (authorizer/reason/risk/scope/expiry) with status `waived`,
+ * never disguised as `passed`. Code changes invalidate snapshot-bound gates automatically.
  */
 
 const fs = require('node:fs');
@@ -13,6 +23,8 @@ const cfg = require('./config');
 const pde = require('./pde');
 const openspec = require('./openspec');
 const scanner = require('./scanner');
+const snapshot = require('./snapshot');
+const quality = require('./quality');
 
 const PHASES = ['idea', 'discovery', 'definition', 'business-flow', 'design', 'architecture', 'planning', 'implementation', 'quality', 'release', 'feedback'];
 const PHASE_LABELS = {
@@ -23,103 +35,229 @@ const PHASE_LABELS = {
 };
 
 const GATES = {
-  G0: { name: '价值与需求验证', required: ['problem', 'target_users', 'value_hypothesis', 'alternatives', 'exit_criteria'], scope: ['explore', 'full'] },
-  G1: { name: '产品范围和 MVP 确认', required: ['mvp_in_scope', 'out_of_scope', 'success_metrics'], scope: ['standard', 'full'] },
-  G2: { name: '核心业务流程和交互方案确认', required: ['user_flows', 'interaction_plan'], scope: ['full'] },
-  G3: { name: '关键技术风险和架构确认', required: ['architecture_decision', 'key_risks', 'poc_or_rationale'], scope: ['full', 'rescue'] },
-  G4: { name: '研发任务与验收标准准备完成', required: ['tasks', 'acceptance_criteria'], scope: ['standard', 'full', 'rescue'] },
-  G5: { name: '功能及工程质量验收', required: ['tests_or_checks', 'review_result', 'no_blocking_issues'], scope: ['quick', 'standard', 'full', 'rescue'] },
-  G6: { name: '发布准备完成', required: ['release_checklist', 'version_and_changelog', 'rollback_plan'], scope: ['full'] },
-  G7: { name: '实际反馈与复盘', required: ['actual_feedback', 'metrics', 'lessons'], scope: ['full'] },
+  G0: { name: '价值与需求验证', required: ['problem', 'target_users', 'value_hypothesis', 'alternatives', 'exit_criteria'], scope: ['explore', 'full'], evidence_driven: false },
+  G1: { name: '产品范围和 MVP 确认', required: ['mvp_in_scope', 'out_of_scope', 'success_metrics'], scope: ['standard', 'full'], evidence_driven: false },
+  G2: { name: '核心业务流程和交互方案确认', required: ['user_flows', 'interaction_plan'], scope: ['full'], evidence_driven: false },
+  G3: { name: '关键技术风险和架构确认', required: ['architecture_decision', 'key_risks', 'poc_or_rationale'], scope: ['full', 'rescue'], evidence_driven: false },
+  G4: { name: '研发任务与验收标准准备完成', required: ['tasks', 'acceptance_criteria'], scope: ['standard', 'full', 'rescue'], evidence_driven: false },
+  G5: { name: '功能及工程质量验收', required: ['valid_review_report', 'tests_or_checks', 'no_blocking_issues'], scope: ['quick', 'standard', 'full', 'rescue'], evidence_driven: true },
+  G6: { name: '发布准备完成', required: ['release_checklist', 'g5_passed_or_waived', 'version_and_changelog', 'rollback_plan'], scope: ['full'], evidence_driven: true },
+  G7: { name: '实际反馈与复盘', required: ['actual_feedback', 'metrics', 'lessons'], scope: ['full'], evidence_driven: false },
 };
 
+const WAIVER_REQUIRED = ['authorized_by', 'reason', 'risk', 'scope', 'expires'];
+
 function gateStatus(root) {
-  const state = cfg.loadState(root);
+  const state = cfg.inspectState(root).state;
+  const projectCfg = cfg.loadProjectConfig(root) || {};
   const out = {};
   for (const [id, def] of Object.entries(GATES)) {
-    const record = state.stage_gates ? state.stage_gates[id] : null;
-    let status = record && typeof record === 'object' ? record.status : (record || 'pending');
-    out[id] = { id, name: def.name, status, scope: def.scope, required_evidence: def.required, evidence: record && record.evidence ? record.evidence : [], note: record && record.note ? record.note : '' };
+    const raw = state.stage_gates ? state.stage_gates[id] : null;
+    const rec = raw && typeof raw === 'object' ? raw : { status: raw || 'pending' };
+    const status = rec.status || 'pending';
+    out[id] = {
+      id, name: def.name, status, scope: def.scope, evidence_driven: def.evidence_driven,
+      required_evidence: def.required, evidence: rec.evidence || [], note: rec.note || '',
+      waiver: rec.waiver || null, evidence_valid: rec.evidence_valid === undefined ? null : rec.evidence_valid,
+      code_snapshot: rec.code_snapshot ? snapshot.shortSummary(rec.code_snapshot) : null,
+      decided_at: rec.decided_at || null,
+    };
+  }
+  // G5 effective status: validate linked evidence against CURRENT code snapshot.
+  const g5 = state.stage_gates && state.stage_gates.G5;
+  if (g5 && typeof g5 === 'object' && g5.status === 'passed') {
+    const reportPath = g5.evidence && g5.evidence[0] ? path.resolve(root, String(g5.evidence[0])) : (g5.report ? path.resolve(root, String(g5.report)) : null);
+    const v = reportPath ? quality.validateReviewEvidence(reportPath, root, projectCfg) : { valid: false, reasons: ['G5 passed record has no linked review report evidence'] };
+    if (!v.valid) {
+      out.G5.recorded_status = 'passed';
+      out.G5.status = 'invalidated';
+      out.G5.invalidation_reasons = v.reasons;
+    }
+  }
+  // waiver expiry
+  for (const [id, g] of Object.entries(out)) {
+    if (g.status === 'waived' && g.waiver && g.waiver.expires) {
+      const exp = Date.parse(g.waiver.expires + (String(g.waiver.expires).length <= 10 ? 'T23:59:59Z' : ''));
+      if (Number.isFinite(exp) && Date.now() > exp) { out[id].status = 'expired'; out[id].expired_reason = `waiver expired at ${g.waiver.expires}`; }
+    }
+  }
+  // G6 invalidation when code changed since release snapshot / G5 invalid
+  const g6 = state.stage_gates && state.stage_gates.G6;
+  if (g6 && typeof g6 === 'object' && g6.status === 'passed') {
+    if (!['passed', 'waived'].includes(out.G5.status)) {
+      out.G6.recorded_status = 'passed'; out.G6.status = 'invalidated';
+      out.G6.invalidation_reasons = [`G5 is ${out.G5.status}; release preparation cannot remain valid without accepted quality gate`];
+    } else if (g6.code_snapshot && g6.code_snapshot.fingerprint) {
+      const cur = snapshot.capture(root);
+      if (cur.fingerprint !== g6.code_snapshot.fingerprint) {
+        out.G6.recorded_status = 'passed'; out.G6.status = 'invalidated';
+        out.G6.invalidation_reasons = ['code changed after release gate snapshot'];
+      }
+    }
   }
   return out;
 }
 
-function setGate(root, id, status, { evidence, note } = {}) {
-  if (!GATES[id]) throw new Error(`unknown gate: ${id} (use ${Object.keys(GATES).join(', ')})`);
-  if (!['pending', 'passed', 'blocked', 'skipped'].includes(status)) throw new Error('gate status must be pending|passed|blocked|skipped');
-  const state = cfg.loadState(root);
-  state.stage_gates = state.stage_gates || {};
-  const prev = state.stage_gates[id];
-  state.stage_gates[id] = {
-    status,
-    evidence: Array.isArray(evidence) ? evidence : (evidence ? [evidence] : (prev && prev.evidence) || []),
-    note: note || '',
-    decided_at: u.isoNow(),
-    previous_status: prev && typeof prev === 'object' ? prev.status : prev || 'pending',
-  };
-  if (status === 'blocked') {
-    state.blockers = state.blockers || [];
-    const b = { gate: id, note: note || 'gate blocked', since: u.isoNow() };
-    if (!state.blockers.some((x) => x.gate === id)) state.blockers.push(b);
-  } else if (status === 'passed' || status === 'skipped') {
-    state.blockers = (state.blockers || []).filter((x) => x.gate !== id);
-  }
-  cfg.saveState(root, state);
-  return state.stage_gates[id];
+function validateWaiver(opts) {
+  const missing = WAIVER_REQUIRED.filter((k) => !opts[k] || String(opts[k]).trim() === '');
+  if (missing.length) return { ok: false, reason: `waiver requires ${WAIVER_REQUIRED.join(', ')} (missing: ${missing.join(', ')})` };
+  const exp = String(opts.expires);
+  const expTs = Date.parse(exp + (exp.length <= 10 ? 'T23:59:59Z' : ''));
+  if (!Number.isFinite(expTs)) return { ok: false, reason: 'waiver expires must be an ISO date (YYYY-MM-DD) or timestamp' };
+  if (expTs <= Date.now()) return { ok: false, reason: 'waiver expires must be in the future' };
+  return { ok: true };
 }
 
-function setPhase(root, phase, { next_action, note } = {}) {
+function setGate(root, id, status, opts = {}) {
+  if (!GATES[id]) throw new Error(`unknown gate: ${id} (use ${Object.keys(GATES).join(', ')})`);
+  if (status === 'skipped') {
+    // G5/G6 can never be skipped silently.
+    if (id === 'G5' || id === 'G6') {
+      if (!opts.intentionallySkipped) throw new Error(`${id} cannot be skipped silently; use status "waived" with --authorized-by --reason --risk --scope --expires, or "intentionally_skipped" for non-applicable delivery`);
+    }
+    if (!['pending', 'passed', 'blocked', 'skipped', 'waived', 'intentionally_skipped'].includes(status)) throw new Error('invalid gate status');
+  }
+  if (!['pending', 'passed', 'blocked', 'skipped', 'waived', 'intentionally_skipped'].includes(status)) throw new Error('gate status must be pending|passed|blocked|skipped|waived|intentionally_skipped');
+
+  const evidence = Array.isArray(opts.evidence) ? opts.evidence.map(String) : (opts.evidence ? [String(opts.evidence)] : []);
+  const note = opts.note || '';
+  const projectCfg = cfg.loadProjectConfig(root) || {};
+  const projectQuality = projectCfg.quality || {};
+  let gateRecord = null;
+
+  if (id === 'G5' && status === 'passed') {
+    let reportPath = evidence[0] ? path.resolve(root, String(evidence[0])) : null;
+    if (!reportPath) {
+      const st = cfg.inspectState(root).state;
+      if (st.last_review && st.last_review.report) reportPath = path.resolve(root, String(st.last_review.report));
+    }
+    if (!reportPath) throw new Error('G5 passed requires a validated review report: run `devengine review ...` first or pass --evidence <report.json>');
+    if (path.extname(reportPath) !== '.json') throw new Error(`G5 evidence must be a review report JSON path (got ${path.basename(reportPath)}); free-text claims are not accepted`);
+    const v = quality.validateReviewEvidence(reportPath, root, projectCfg);
+    if (!v.valid) throw new Error(`G5 evidence invalid: ${v.reasons.join('; ')}`);
+    const rep = v.report;
+    if (projectQuality.require_independent_review && !(rep.independence && rep.independence.independent_review_completed)) {
+      throw new Error('G5 evidence invalid: project requires independent review but report has independent_review_completed=false');
+    }
+    gateRecord = {
+      evidence: [path.relative(root, reportPath)], evidence_valid: true, code_snapshot: rep.code_snapshot,
+      report_status: rep.status, report_ran_at: rep.ran_at,
+      independence: rep.independence ? rep.independence.independent_review_completed : false,
+    };
+  }
+
+  if (id === 'G6' && status === 'passed') {
+    const checklistPath = evidence[0] ? path.resolve(root, String(evidence[0])) : null;
+    if (!checklistPath) throw new Error('G6 passed requires a release checklist file: --evidence docs/release/RELEASE.md');
+    const rel = quality.validateReleaseEvidence(checklistPath);
+    if (!rel.valid) throw new Error(`G6 release evidence invalid: ${rel.reasons.join('; ')}`);
+    const gates = gateStatus(root);
+    if (!['passed', 'waived'].includes(gates.G5.status)) throw new Error(`G6 passed requires G5 passed or waived (current G5: ${gates.G5.status}${gates.G5.invalidation_reasons ? ' — ' + gates.G5.invalidation_reasons.join('; ') : ''})`);
+    gateRecord = {
+      evidence: [path.relative(root, checklistPath)], evidence_valid: true, code_snapshot: snapshot.capture(root),
+      release_checklist: { path: path.relative(root, checklistPath), checked_items: rel.checked, sha256: u.sha256Text(u.readText(checklistPath, '')) },
+      g5_at_release: gates.G5.status,
+    };
+  }
+
+  if (status === 'waived') {
+    const w = validateWaiver({ authorized_by: opts.authorizedBy, reason: opts.reason, risk: opts.risk, scope: opts.scope, expires: opts.expires });
+    if (!w.ok) throw new Error(w.reason);
+    gateRecord = {
+      evidence: evidence.length ? evidence : [`waiver: ${opts.reason}`], evidence_valid: null,
+      waiver: { authorized_by: String(opts.authorizedBy), authorized_at: u.isoNow(), reason: String(opts.reason), risk: String(opts.risk), scope: String(opts.scope), expires: String(opts.expires) },
+      code_snapshot: snapshot.capture(root),
+    };
+  }
+
+  if (status === 'intentionally_skipped' && id !== 'G6') throw new Error('intentionally_skipped is only valid for G6 (non-applicable delivery); other gates use pending/blocked/passed');
+
+  return cfg.mutateState(root, (state) => {
+    state.stage_gates = state.stage_gates || {};
+    const prev = state.stage_gates[id];
+    const prevObj = prev && typeof prev === 'object' ? prev : { status: prev || 'pending' };
+    const rec = {
+      status, evidence: evidence.length ? evidence : (gateRecord ? gateRecord.evidence : (prevObj.evidence || [])), note,
+      decided_at: u.isoNow(), previous_status: prevObj.status || 'pending', ...(gateRecord || {}),
+    };
+    if (status === 'passed' && !GATES[id].evidence_driven) rec.code_snapshot = snapshot.capture(root);
+    state.stage_gates[id] = rec;
+    if (status === 'blocked') {
+      state.blockers = state.blockers || [];
+      if (!state.blockers.some((x) => x.gate === id)) state.blockers.push({ gate: id, note: note || 'gate blocked', since: u.isoNow(), status: 'open' });
+    } else if (['passed', 'waived', 'intentionally_skipped'].includes(status)) {
+      state.blockers = (state.blockers || []).filter((x) => x.gate !== id);
+    }
+    if (['waived', 'intentionally_skipped'].includes(status)) {
+      state.decisions = state.decisions || [];
+      state.decisions.push({ at: u.isoNow(), type: 'gate-waiver', gate: id, status, waiver: rec.waiver || null, note });
+    }
+    return rec;
+  });
+}
+
+function setPhase(root, phase, opts = {}) {
   if (!PHASES.includes(phase)) throw new Error(`unknown phase: ${phase} (use ${PHASES.join('|')})`);
-  const state = cfg.loadState(root);
-  state.phase = phase;
-  if (next_action !== undefined) state.next_action = next_action;
-  if (note) { state.decisions = state.decisions || []; state.decisions.push({ at: u.isoNow(), type: 'phase-note', phase, note }); }
-  cfg.saveState(root, state);
-  return state;
+  const { next_action, note, force } = opts;
+  if (phase === 'release' && !force) {
+    const g5 = gateStatus(root).G5;
+    if (!['passed', 'waived'].includes(g5.status)) throw new Error(`cannot enter release phase: G5 is ${g5.status} (needs passed or waived). Run quality review and \`devengine gate G5 passed\`, or record a waiver, or pass --force.`);
+  }
+  if (phase === 'feedback' && !force) {
+    const g6 = gateStatus(root).G6;
+    if (!['passed', 'waived', 'intentionally_skipped'].includes(g6.status)) throw new Error(`cannot enter feedback phase: G6 is ${g6.status} (needs passed, waived or intentionally_skipped), or pass --force.`);
+  }
+  return cfg.mutateState(root, (state) => {
+    state.phase = phase;
+    if (next_action !== undefined) state.next_action = next_action;
+    if (note) { state.decisions = state.decisions || []; state.decisions.push({ at: u.isoNow(), type: 'phase-note', phase, note }); }
+    return state;
+  });
 }
 
 function addIssue(root, kind, text, opts = {}) {
   if (!['known_issues', 'risks', 'blockers'].includes(kind)) throw new Error('kind must be known_issues|risks|blockers');
-  const state = cfg.loadState(root);
-  state[kind] = state[kind] || [];
-  const id = `${kind[0].toUpperCase()}${(state[kind].length + 1).toString().padStart(3, '0')}`;
-  const entry = { id, text, severity: opts.severity || 'medium', gate: opts.gate || null, created_at: u.isoNow(), status: 'open' };
-  state[kind].push(entry);
-  cfg.saveState(root, state);
-  return entry;
+  return cfg.mutateState(root, (state) => {
+    state[kind] = state[kind] || [];
+    const id = `${kind[0].toUpperCase()}${(state[kind].length + 1).toString().padStart(3, '0')}`;
+    const entry = { id, text, severity: opts.severity || 'medium', gate: opts.gate || null, created_at: u.isoNow(), status: 'open' };
+    state[kind].push(entry);
+    return entry;
+  });
 }
 
 function recordTask(root, { id, title, status, note }) {
-  if (!id || !['done', 'in_progress', 'todo', 'blocked'].includes(status)) throw new Error('usage: task <id> --status done|in_progress|todo|blocked [--title ..] [--note ..]');
-  const state = cfg.loadState(root);
-  state.completed_tasks = state.completed_tasks || [];
-  state.in_progress = state.in_progress || null;
-  const idx = state.completed_tasks.findIndex((t) => t.id === id);
-  const entry = { id, title: title || (idx >= 0 ? state.completed_tasks[idx].title : id), status, note: note || '', updated_at: u.isoNow() };
-  if (status === 'done') {
-    if (idx >= 0) state.completed_tasks[idx] = entry; else state.completed_tasks.push(entry);
-    if (state.in_progress && state.in_progress.id === id) state.in_progress = null;
-  } else if (status === 'in_progress') {
-    state.in_progress = entry;
-    if (idx < 0) state.completed_tasks.push({ ...entry, status: 'in_progress' });
-  } else {
-    if (idx >= 0) state.completed_tasks[idx] = entry; else state.completed_tasks.push(entry);
-  }
-  cfg.saveState(root, state);
-  return entry;
+  if (!id || !['done', 'in_progress', 'blocked', 'todo'].includes(status)) throw new Error('usage: task <id> --status done|in_progress|blocked|todo [--title ..] [--note ..]');
+  return cfg.mutateState(root, (state) => {
+    state.completed_tasks = state.completed_tasks || [];
+    state.in_progress = state.in_progress || null;
+    const idx = state.completed_tasks.findIndex((t) => String(t.id) === String(id));
+    const entry = { id: String(id), title: title || (idx >= 0 ? state.completed_tasks[idx].title : String(id)), status, note: note || '', updated_at: u.isoNow() };
+    if (status === 'done') {
+      if (idx >= 0) state.completed_tasks[idx] = entry; else state.completed_tasks.push(entry);
+      if (state.in_progress && String(state.in_progress.id) === String(id)) state.in_progress = null;
+    } else if (status === 'in_progress') {
+      state.in_progress = entry;
+      if (idx < 0) state.completed_tasks.push({ ...entry }); else state.completed_tasks[idx] = { ...entry };
+    } else {
+      if (idx >= 0) state.completed_tasks[idx] = entry; else state.completed_tasks.push(entry);
+    }
+    return entry;
+  });
 }
 
 function updateState(root, patch) {
-  const state = cfg.loadState(root);
-  const allowed = ['mode', 'phase', 'current_version', 'next_action', 'current_change', 'last_review', 'last_test', 'mode_reason'];
-  for (const k of allowed) if (patch[k] !== undefined) state[k] = patch[k];
-  if (patch.blind_spots) state.blind_spots = patch.blind_spots;
-  cfg.saveState(root, state);
-  return state;
+  return cfg.mutateState(root, (state) => {
+    const allowed = ['mode', 'phase', 'current_version', 'next_action', 'current_change', 'last_review', 'last_test', 'mode_reason'];
+    for (const k of allowed) if (patch[k] !== undefined) state[k] = patch[k];
+    if (patch.blind_spots) state.blind_spots = patch.blind_spots;
+    return state;
+  });
 }
 
 function checkStaleness(root, state) {
   const out = [];
+  const projectCfg = cfg.loadProjectConfig(root) || {};
   if (!state.updated_at) out.push('state.yaml has never been updated');
   else {
     const days = (Date.now() - new Date(state.updated_at).getTime()) / 86400000;
@@ -133,34 +271,156 @@ function checkStaleness(root, state) {
   const review = state.last_review;
   if (review && review.ran_at) {
     const days = (Date.now() - new Date(review.ran_at).getTime()) / 86400000;
-    if (days > 7) out.push(`last_review is ${days.toFixed(0)} days old`);
+    const maxAge = (projectCfg.quality && projectCfg.quality.max_evidence_age_days) || 7;
+    if (days > maxAge) out.push(`last_review is ${days.toFixed(1)} days old (max ${maxAge})`);
   }
   if (Array.isArray(state.blind_spots) && state.blind_spots.length) out.push('state has blind_spots recorded (missing commands/tools) — verify manually');
   return out;
 }
 
-function buildResume(root, opts = {}) {
-  const state = cfg.loadState(root);
+// ---------- consistency between OpenSpec tasks.md, state.yaml, handoff.yaml and AGENTS.md ----------
+function inspectConsistency(root, { fix = false } = {}) {
+  const state = cfg.inspectState(root).state;
+  const projectCfg = cfg.loadProjectConfig(root) || {};
+  const issues = []; const warnings = []; const fixed = [];
+  const changeId = state.current_change || projectCfg.active_change || null;
+
+  if (changeId) {
+    const dir = openspec.changeDir(root, changeId);
+    if (!fs.existsSync(dir)) {
+      issues.push({ code: 'current_change_missing', message: `state references current_change "${changeId}" but openspec/changes/${changeId} does not exist` });
+    } else {
+      const tasksFile = path.join(dir, 'tasks.md');
+      if (fs.existsSync(tasksFile)) {
+        const lines = u.readText(tasksFile, '').split('\n');
+        const checked = []; const unchecked = [];
+        for (const line of lines) {
+          const m = /^\s*[-*]\s*\[(x|X| )\]\s*([^\s]+)\s*(.*)$/.exec(line);
+          if (!m) continue;
+          const id = m[2].replace(/[.:：]$/, '');
+          if (m[1].toLowerCase() === 'x') checked.push({ id, title: m[3].trim() }); else unchecked.push({ id, title: m[3].trim() });
+        }
+        const stateDone = new Set((state.completed_tasks || []).filter((t) => t.status === 'done').map((t) => String(t.id)));
+        const stateAll = new Map((state.completed_tasks || []).map((t) => [String(t.id), t]));
+        for (const t of checked) {
+          if (!stateDone.has(t.id)) {
+            issues.push({ code: 'openspec_task_checked_not_in_state', task: t.id, message: `OpenSpec tasks.md marks ${t.id} done but state.yaml does not` });
+            if (fix) {
+              const prev = stateAll.get(t.id);
+              const entry = { id: t.id, title: (prev && prev.title) || t.title || t.id, status: 'done', note: 'reconciled from openspec tasks.md', updated_at: u.isoNow() };
+              const idx = (state.completed_tasks || []).findIndex((x) => String(x.id) === t.id);
+              state.completed_tasks = state.completed_tasks || [];
+              if (idx >= 0) state.completed_tasks[idx] = entry; else state.completed_tasks.push(entry);
+              if (state.in_progress && String(state.in_progress.id) === t.id) state.in_progress = null;
+              fixed.push(`marked task ${t.id} done in state.yaml (from OpenSpec tasks.md)`);
+            }
+          }
+        }
+        for (const t of unchecked) if (stateDone.has(t.id)) issues.push({ code: 'state_task_done_not_in_openspec', task: t.id, message: `state.yaml marks ${t.id} done but OpenSpec tasks.md is unchecked` });
+        if (state.in_progress) {
+          const ip = String(state.in_progress.id);
+          if (checked.some((t) => t.id === ip)) {
+            issues.push({ code: 'in_progress_task_already_done', task: ip, message: `in_progress task ${ip} is already checked in OpenSpec tasks.md` });
+            if (fix) { state.in_progress = null; fixed.push(`cleared in_progress task ${ip} (already checked in OpenSpec)`); }
+          } else if (!unchecked.some((t) => t.id === ip) && unchecked.length > 0) warnings.push({ code: 'in_progress_not_in_openspec', message: `in_progress task ${ip} is not listed in OpenSpec tasks.md` });
+        }
+      }
+    }
+  }
+
+  const chDir = path.join(root, 'openspec', 'changes');
+  if (fs.existsSync(chDir)) {
+    const active = fs.readdirSync(chDir, { withFileTypes: true }).filter((e) => e.isDirectory() && e.name !== 'archive').map((e) => e.name);
+    if (active.length > 1) warnings.push({ code: 'multiple_active_changes', message: `multiple active OpenSpec changes (${active.join(', ')}); only "${changeId || 'none'}" is tracked in state.current_change` });
+    if (changeId && active.length > 0 && !active.includes(changeId)) warnings.push({ code: 'current_change_not_active', message: `current_change "${changeId}" is not among active changes (${active.join(', ')})` });
+  }
+
+  const handoffFile = path.join(root, '.devengine', 'handoff.yaml');
+  if (fs.existsSync(handoffFile)) {
+    const h = u.readYaml(handoffFile, null);
+    if (h && h.generated_at && state.updated_at && Date.parse(h.generated_at) + 1000 < Date.parse(state.updated_at)) warnings.push({ code: 'handoff_snapshot_stale', message: 'handoff.yaml is older than state.yaml; run `devengine resume` to refresh' });
+  }
+  const agentsFile = path.join(root, 'AGENTS.md');
+  if (fs.existsSync(agentsFile)) {
+    const text = u.readText(agentsFile, '');
+    if (!text.includes('DEVENGINE:HANDOFF:BEGIN')) warnings.push({ code: 'agents_handoff_block_missing', message: 'AGENTS.md has no DevEngine handoff snapshot block; run `devengine resume`' });
+    else if (state.next_action && !text.includes(state.next_action.slice(0, 20))) warnings.push({ code: 'agents_handoff_block_stale', message: 'AGENTS.md handoff snapshot does not match current next_action; run `devengine resume`' });
+  }
+
+  if (fix) {
+    // Only write back when state file was not corrupted.
+    if (!cfg.inspectState(root).corrupted) {
+      state.updated_at = u.isoNow();
+      cfg.saveState(root, state);
+    }
+    try { const r = buildResume(root); writeHandoffFile(root, r); upsertHandoffBlock(root, r); fixed.push('refreshed handoff.yaml and AGENTS.md snapshot'); } catch { /* ignore */ }
+    const after = inspectConsistency(root, { fix: false });
+    return { ok: after.issues.length === 0, issues: after.issues, warnings: after.warnings, fixed, fixed_original_issues: issues, current_change: changeId };
+  }
+  return { ok: issues.length === 0 && warnings.length === 0, issues, warnings, fixed, current_change: changeId };
+}
+
+/** Recover from corrupted state.yaml: backup corrupt file and rebuild minimal state from project config/OpenSpec. */
+function repairState(root) {
+  const p = cfg.statePath(root);
+  const inspected = cfg.readStateFile(root);
+  const backup = `${p}.corrupt-${u.timestamp()}`;
+  if (inspected.exists && inspected.corrupted) { fs.copyFileSync(p, backup); }
+  const projectCfg = cfg.loadProjectConfig(root) || {};
+  const st = cfg.defaultState();
+  st.mode = projectCfg.default_mode || 'standard';
+  st.current_change = projectCfg.active_change || null;
+  st.next_action = 'State repaired from project.yaml/OpenSpec; verify phase/tasks before continuing.';
+  st.decisions = [{ at: u.isoNow(), type: 'state-repair', backup: inspected.corrupted ? backup : null, note: inspected.error || 'rebuilt' }];
+  u.writeYaml(p, st);
+  const res = inspectConsistency(root, { fix: true });
+  return { repaired: true, backup: inspected.corrupted ? backup : null, state: cfg.loadState(root), reconciled: res };
+}
+
+function buildResume(root) {
+  const inspected = cfg.inspectState(root);
+  const state = inspected.state;
   const projectCfg = cfg.loadProjectConfig(root) || {};
   const scan = scanner.scanRepo(root);
   const cls = scanner.classifyProject(scan);
   const gates = gateStatus(root);
-  const backlog = cfg.loadBacklog(root);
   const osVersion = openspec.version();
   const changeId = state.current_change || projectCfg.active_change || null;
-  let change = changeId ? openspec.readChangeSummary(root, changeId) : null;
+  const change = changeId ? openspec.readChangeSummary(root, changeId) : null;
   let openspecStatus = null;
   if (openspec.available() && openspec.projectHasOpenspec(root) && changeId) {
     const r = openspec.status(root, changeId);
     if (r.ok && r.parsed) openspecStatus = r.parsed;
   }
   const stale = checkStaleness(root, state);
+  if (inspected.corrupted) stale.unshift(`state.yaml is corrupted: ${inspected.error} — run \`devengine state repair\``);
+
+  let currentSnapshot = null; const integrityIssues = [];
+  try { currentSnapshot = snapshot.capture(root); } catch (e) { integrityIssues.push(`snapshot error: ${e.message}`); }
+  const g5Rec = state.stage_gates && state.stage_gates.G5;
+  const snapshotRef = (state.last_review && state.last_review.code_snapshot) || (g5Rec && typeof g5Rec === 'object' && g5Rec.status === 'passed' && g5Rec.code_snapshot) || null;
+  let codeMismatch = false;
+  if (snapshotRef && currentSnapshot) {
+    const cmp = snapshot.compare(root, snapshotRef);
+    if (!cmp.same) { codeMismatch = true; integrityIssues.push(`code snapshot changed since last review/gate: ${cmp.reasons.join('; ')}`); }
+  }
+  for (const [id, g] of Object.entries(gates)) {
+    if (g.status === 'invalidated') { integrityIssues.push(`${id} invalidated: ${(g.invalidation_reasons || []).join('; ')}`); stale.push(`${id} invalidated — re-run review/gate before relying on it`); }
+    if (g.status === 'expired') { integrityIssues.push(`${id} waiver expired: ${g.expired_reason}`); stale.push(`${id} waiver expired`); }
+  }
+  if (codeMismatch && !stale.some((w) => /code|snapshot|代码|fingerprint/i.test(w))) stale.push('code changed since last review; previous review/G5 evidence may be invalid');
+
+  let consistency = { issues: [], warnings: [] };
+  try { consistency = inspectConsistency(root, { fix: false }); } catch { /* ignore */ }
+  for (const w of consistency.issues) stale.push(`consistency: ${w.message}`);
+  for (const w of consistency.warnings) stale.push(`consistency: ${w.message}`);
+  for (const i of integrityIssues) if (!stale.includes(i)) stale.push(i);
+
   const done = (state.completed_tasks || []).filter((t) => t.status === 'done');
   const remaining = (state.completed_tasks || []).filter((t) => t.status !== 'done');
 
-  // Tiered context (progressive loading): level 0/1 overview, then detail sections on demand.
-  const resume = {
-    schema_version: 1,
+  return {
+    schema_version: 2,
     generated_at: u.isoNow(),
     project: { name: projectCfg.name || scan.name, root, state_classification: cls.project_state, stack: scan.framework, description: projectCfg.description || '' },
     context_tiers: {
@@ -173,14 +433,10 @@ function buildResume(root, opts = {}) {
     mode: { current: state.mode || projectCfg.default_mode || 'standard', reason: state.mode_reason || '', user_override: projectCfg.mode_override || null },
     phase: { current: state.phase || 'idea', label: PHASE_LABELS[state.phase] || state.phase },
     current_version: state.current_version || { name: 'v0.1', goal: '', in_scope: [], optional: [], out_of_scope: [], definition_of_done: [] },
-    gates: Object.fromEntries(Object.entries(gates).map(([k, g]) => [k, { name: g.name, status: g.status, note: g.note, evidence: g.evidence }])),
+    gates: Object.fromEntries(Object.entries(gates).map(([k, g]) => [k, { name: g.name, status: g.status, note: g.note, evidence: g.evidence, waiver: g.waiver || null, invalidation_reasons: g.invalidation_reasons || [], code_snapshot: g.code_snapshot || null }])),
     confirmed_requirements: {
-      backend: 'openspec',
-      backend_available: openspec.available(),
-      backend_version: osVersion,
-      specs: scan.openspec_specs || [],
-      current_change: changeId,
-      change_summary: change,
+      backend: 'openspec', backend_available: openspec.available(), backend_version: osVersion,
+      specs: scan.openspec_specs || [], current_change: changeId, change_summary: change,
       change_tasks: change && change.present['tasks.md'] ? { checked: change.present['tasks.md'].checked, unchecked: change.present['tasks.md'].unchecked } : null,
       openspec_status: openspecStatus,
     },
@@ -198,15 +454,24 @@ function buildResume(root, opts = {}) {
     risks: (state.risks || []).filter((r) => r.status !== 'closed'),
     blockers: (state.blockers || []).filter((b) => b.status !== 'closed'),
     recent_test: state.last_test || null,
-    last_review: state.last_review ? { verdict: state.last_review.verdict, total_score: state.last_review.total_score, coverage: state.last_review.coverage, ran_at: state.last_review.ran_at, report: state.last_review.report || null, triggers: state.last_review.triggers || [] } : null,
+    last_review: state.last_review ? { verdict: state.last_review.verdict, status: state.last_review.status || state.last_review.verdict, total_score: state.last_review.total_score, coverage: state.last_review.coverage, ran_at: state.last_review.ran_at, report: state.last_review.report || null, triggers: state.last_review.triggers || [], code_snapshot: state.last_review.code_snapshot ? snapshot.shortSummary(state.last_review.code_snapshot) : null, stale: !!(state.last_review.code_snapshot && codeMismatch) } : null,
     scope: {
       backlog_counts: (cfg.loadBacklog(root).items || []).reduce((acc, it) => { acc[it.bucket] = (acc[it.bucket] || 0) + 1; return acc; }, {}),
       open_change_requests: (state.change_requests || []).filter((c) => c.status === 'proposed' || c.status === 'deferred').map((c) => ({ id: c.id, title: c.title, status: c.status, impact: c.impact ? c.impact.overall : null })),
     },
+    code_snapshot: currentSnapshot ? snapshot.shortSummary(currentSnapshot) : null,
+    integrity: {
+      consistent: integrityIssues.length === 0 && !inspected.corrupted && consistency.issues.length === 0,
+      state_corrupted: inspected.corrupted, state_error: inspected.error || null,
+      code_matches_last_review: !codeMismatch,
+      issues: integrityIssues,
+      consistency_issues: consistency.issues,
+      consistency_warnings: consistency.warnings,
+      invalidated_gates: Object.entries(gates).filter(([, g]) => ['invalidated', 'expired'].includes(g.status)).map(([k]) => k),
+    },
     next_action: state.next_action || '',
-    warnings: stale,
+    warnings: [...new Set(stale)],
   };
-  return resume;
 }
 
 function writeHandoffFile(root, resume) {
@@ -232,6 +497,8 @@ function renderHandoffBlock(resume) {
     `- 进行中任务：${resume.in_progress ? `${resume.in_progress.id} ${resume.in_progress.title}` : '无'}`,
     `- 阻塞项：${resume.blockers.length ? resume.blockers.map((b) => (b.text || b.note || b.gate)).join('; ') : '无'} · 已知问题：${resume.known_issues.length}`,
     `- 最近测试/审查：${resume.last_review ? `${resume.last_review.verdict} ${resume.last_review.total_score ?? ''}（覆盖 ${resume.last_review.coverage ?? '?'}）` : (resume.recent_test ? resume.recent_test.summary || 'recorded' : '无记录')}`,
+    `- 代码快照：${resume.code_snapshot ? `${resume.code_snapshot.commit ? resume.code_snapshot.commit.slice(0, 12) + '@' + (resume.code_snapshot.branch || '?') : 'non-git'} fp=${resume.code_snapshot.fingerprint}` : 'n/a'}`,
+    `- 一致性：${resume.integrity && resume.integrity.consistent ? 'ok' : 'issues present (see warnings)'}`,
     `- 下一步：${resume.next_action || '未设置（请先确认）'}`,
     resume.warnings.length ? `- 注意：${resume.warnings.join('；')}` : null,
     '详细交接：`.devengine/handoff.yaml`；权威状态：`.devengine/state.yaml`；需求/任务：OpenSpec 管理。',
@@ -242,7 +509,7 @@ function renderHandoffBlock(resume) {
 
 function upsertHandoffBlock(root, resume) {
   const file = path.join(root, 'AGENTS.md');
-  let existing = u.readText(file, '');
+  const existing = u.readText(file, '');
   const block = renderHandoffBlock(resume);
   const s = existing.indexOf(HANDOFF_BEGIN);
   const e = existing.indexOf(HANDOFF_END);
@@ -253,9 +520,35 @@ function upsertHandoffBlock(root, resume) {
   return { file, changed: next !== existing };
 }
 
+/** Record a review result into state.yaml under a lock. Invalidates snapshot-bound gates when code moved. */
+function recordReview(root, report, outFile) {
+  return cfg.mutateState(root, (state) => {
+    const now = u.isoNow();
+    state.last_review = {
+      ran_at: report.ran_at || now, status: report.status, verdict: report.status, passed: !!report.passed,
+      total_score: report.pde ? report.pde.total_score : null, coverage: report.pde ? report.pde.coverage : null,
+      triggers: report.pde ? (report.pde.gates || []) : [], report: path.relative(root, outFile), report_file: path.relative(root, outFile),
+      code_snapshot: report.code_snapshot || null,
+      checks_summary: report.summary ? report.summary.check_counts : null,
+    };
+    if (report.tests && report.tests.ran) {
+      state.last_test = { ran_at: now, command: report.tests.command, ok: report.tests.ok, exit: report.tests.exit, summary: report.tests.ok ? 'passed' : (report.tests.timed_out ? 'timeout' : 'FAILED'), code_snapshot: report.code_snapshot || null };
+    }
+    const g5 = state.stage_gates && state.stage_gates.G5;
+    if (g5 && typeof g5 === 'object' && g5.status === 'passed' && g5.code_snapshot && report.code_snapshot && g5.code_snapshot.fingerprint !== report.code_snapshot.fingerprint) {
+      state.stage_gates.G5 = { ...g5, status: 'invalidated', invalidated_at: now, invalidation_reasons: ['code changed after previous G5 approval; awaiting new G5'] };
+    }
+    return state.last_review;
+  });
+}
+
 function quickScan(root) {
   const scan = scanner.scanRepo(root);
   return { root, name: scan.name, framework: scan.framework, docs: Object.keys(scan.docs), openspec: !!scan.docs.openspec_config, has_git: scan.has_git, design: scan.design.available };
 }
 
-module.exports = { PHASES, PHASE_LABELS, GATES, gateStatus, setGate, setPhase, addIssue, recordTask, updateState, buildResume, writeHandoffFile, upsertHandoffBlock, renderHandoffBlock, checkStaleness, quickScan };
+module.exports = {
+  PHASES, PHASE_LABELS, GATES, WAIVER_REQUIRED, gateStatus, setGate, setPhase, addIssue, recordTask, updateState,
+  buildResume, writeHandoffFile, upsertHandoffBlock, renderHandoffBlock, checkStaleness, quickScan,
+  inspectConsistency, repairState, recordReview,
+};

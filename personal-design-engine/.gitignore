@@ -22,3 +22,11 @@ __pycache__/
 *.pyc
 .pytest_cache/
 node_modules/
+
+# Private personal taste data (must never enter the public repo)
+preferences/taste-profile.yaml
+preferences/personal-taste.md
+preferences/approved-designs/
+preferences/rejected-designs/
+preferences/decision-history/
+preferences/*.example.yaml

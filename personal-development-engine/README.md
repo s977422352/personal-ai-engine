@@ -74,10 +74,11 @@ personal-development-engine/
 | `devengine doctor [--json]` | 健康检查 |
 | `devengine scope add|list|set|impact|version ...` | 统一需求池（must/optional/next/explore/rejected）与版本范围/DoD |
 | `devengine scope change add|approve|reject|defer|list` | 变更请求 + 10 维度影响分析；批准后才进入当前版本 |
-| `devengine gate <G0-G7> <passed|blocked|pending|skipped> [--evidence ..] [--note ..]` / `devengine gate` | 阶段门禁 |
+| `devengine gate <G0-G7> <passed|blocked|pending|intentionally_skipped> [--evidence ..] [--note ..]` / `devengine gate` | 阶段门禁；G5/G6 需真实验证证据；人工豁免用 `waived --authorized-by --reason --risk --scope --expires` |
 | `devengine phase <phase> [--next ".."]` / `devengine task <id> --status done|in_progress|blocked|todo` / `devengine issue <known_issues|risks|blockers> "..."` | 生命周期阶段、任务、问题记录 |
 | `devengine change new|use|status|list|validate|instructions|archive ...` | 薄适配 OpenSpec CLI（单一需求/任务权威；遥测关闭） |
-| `devengine review [--run-tests] [--ui <url|file>] [--independent] [--test-command ".."]` | 质量审查（内置 + 可选 linters + 测试 + PDE 视觉） |
+| `devengine review [--run-tests] [--ui <url|file>] [--independent] [--required-tools ..] [--skip-tool ..]` | 质量审查：统一 check 状态 `pass|fail|incomplete|not_applicable|error`，仅全通过才退出 0；绑定代码快照 |
+| `devengine state check [--fix]` / `devengine state repair` | OpenSpec↔state↔handoff↔AGENTS 一致性检测/修复；损坏 state 备份重建 |
 | `devengine adr new "标题" [--context --options --decision --consequences --revisit --status]` / `adr list` | 架构决策记录 |
 | `devengine learn add|verify|promote|reject|list` / `learn pref add|list|archive` | 跨项目研发经验库（project/global × verified/unverified）与工程偏好 |
 | `devengine sync [--adapter ..] [--all] [--method auto]` | 幂等注册全局 Skill + `DEVENGINE:BEGIN/END` 托管区块（不触碰 PDE 区块） |

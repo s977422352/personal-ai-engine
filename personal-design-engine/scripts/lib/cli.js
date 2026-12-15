@@ -394,7 +394,7 @@ function cmdSync(opts) {
       continue;
     }
     const link = adapters.installSkillLink(a, { mode: methodPref });
-    state.adapter_targets[a._id] = { managed: true, method: link.method, target: link.target, updated_at: u.isoNow() };
+    if (link.method !== 'skipped') state.adapter_targets[a._id] = { managed: true, method: link.method, target: link.target, updated_at: u.isoNow() };
     let instruction = null;
     const gi = adapters.globalInstructionsPath(a);
     if (ensureInstructions && gi) {
@@ -408,15 +408,16 @@ function cmdSync(opts) {
       state.instruction_files[a._id] = { path: gi, managed: true, updated_at: u.isoNow() };
       instruction = { path: gi, changed: next !== existing, backup };
     }
-    actions.push({ adapter: a._id, skipped: false, detected: det.detected, skill: link, instruction });
+    actions.push({ adapter: a._id, skipped: link.method === 'skipped', reason: link.reason || null, detected: det.detected, skill: link, instruction });
   }
   state.version = state.version || 1;
   state.last_sync = u.isoNow();
   cfg.saveAdapterState(state);
   if (opts.flags.json) { process.stdout.write(JSON.stringify({ ok: true, actions }, null, 2) + '\n'); return; }
   for (const act of actions) {
-    if (act.skipped) { u.print(`- ${act.adapter}: 跳过（${act.reason}）`); continue; }
-    u.ok(`${act.adapter}: skill → ${act.skill.target} [${act.skill.method}${act.skill.changed ? ', updated' : ', unchanged'}]`);
+    if (act.skipped && !act.instruction) { u.print(`- ${act.adapter}: 跳过（${act.reason}）`); continue; }
+    if (act.skill && act.skill.method === 'skipped') u.warn(`${act.adapter}: skill 未安装（${act.reason}）——未覆盖已有目录`);
+    else u.ok(`${act.adapter}: skill → ${act.skill.target} [${act.skill.method}${act.skill.changed ? ', updated' : ', unchanged'}]`);
     if (act.instruction) u.print(`  全局指令：${act.instruction.path}${act.instruction.changed ? ' (已更新托管区块)' : ' (无变化)'}`);
   }
 }
@@ -520,7 +521,7 @@ function cmdLearn(opts) {
   const store = cfg.loadTasteStore();
   if (sub === 'list' || sub === 'preferences') {
     const active = store.preferences.filter((p) => p.status !== 'archived');
-    if (opts.flags.json) { process.stdout.write(JSON.stringify({ ok: true, updated_at: store.updated_at, preferences: active }, null, 2) + '\n'); return; }
+    if (opts.flags.json) { const info = cfg.tasteStorageInfo(); process.stdout.write(JSON.stringify({ ok: true, updated_at: store.updated_at, preferences: active, ...info }, null, 2) + '\n'); return; }
     if (!active.length) { u.print('尚无偏好记录。使用 pde learn add "描述" --category <类别> --product-type <类型> --status inferred|confirmed|principle'); return; }
     for (const p of active) u.print(`${p.id} · ${p.category} · ${p.status} · ${p.product_type} · confidence=${p.confidence} · ${p.description}`);
     return;

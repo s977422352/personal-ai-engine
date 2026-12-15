@@ -1,0 +1,149 @@
+{
+  "ran_at": "2026-12-15T08:47:47.277Z",
+  "duration_ms": 18175,
+  "total": 20,
+  "passed": 0,
+  "failed": 20,
+  "results": [
+    {
+      "name": "P0-1a PDE 不可用 (--ui, PDE_HOME 缺失) 不能完整通过",
+      "passed": false,
+      "ms": 1139,
+      "detail": "unexpected status pass_with_gaps",
+      "stack": "Error: unexpected status pass_with_gaps\n    at <DEVENGINE_HOME>/tests/stability-tests.js:93:66\n    at test (<DEVENGINE_HOME>/tests/stability-tests.js:54:26)\n    at <DEVENGINE_HOME>/tests/stability-tests.js:87:9\n    at Object.<anonymous> (<DEVENGINE_HOME>/tests/stability-tests.js:439:3)\n    at Module._compile (node:internal/modules/cjs/loader:1706:14)\n    at Object..js (node:internal/modules/cjs/loader:1839:10)\n    at Module.load (node:internal/modules/cjs/loader:1441:32)\n    at Function._load (node:internal/modules/cjs/loader:1263:12)\n    at TracingChannel.traceSync (node:diagnostics_channel:322:14)\n    at wrapModuleLoad (node:internal/modules/cjs/loader:237:24)"
+    },
+    {
+      "name": "P0-1b PDE 输出解析失败 → error/incomplete，不能通过",
+      "passed": false,
+      "ms": 939,
+      "detail": "unexpected status pass_with_gaps",
+      "stack": "Error: unexpected status pass_with_gaps\n    at <DEVENGINE_HOME>/tests/stability-tests.js:107:66\n    at test (<DEVENGINE_HOME>/tests/stability-tests.js:54:26)\n    at <DEVENGINE_HOME>/tests/stability-tests.js:100:9"
+    },
+    {
+      "name": "P0-1c PDE verdict=needs_visual_review (覆盖 60%) 不能完整通过；需满足覆盖/主观要求",
+      "passed": false,
+      "ms": 5010,
+      "detail": "expected pde_visual check incomplete/fail; checks=[]",
+      "stack": "Error: expected pde_visual check incomplete/fail; checks=[]\n    at <DEVENGINE_HOME>/tests/stability-tests.js:121:124\n    at test (<DEVENGINE_HOME>/tests/stability-tests.js:54:26)\n    at <DEVENGINE_HOME>/tests/stability-tests.js:113:9"
+    },
+    {
+      "name": "P0-1d 已安装的必需外部工具被跳过 / 超时失败 → 不能通过",
+      "passed": false,
+      "ms": 924,
+      "detail": "tool:ruff check not incomplete/error: []",
+      "stack": "Error: tool:ruff check not incomplete/error: []\n    at <DEVENGINE_HOME>/tests/stability-tests.js:138:127\n    at test (<DEVENGINE_HOME>/tests/stability-tests.js:54:26)\n    at <DEVENGINE_HOME>/tests/stability-tests.js:126:9"
+    },
+    {
+      "name": "P0-1e 外部工具执行超时 → 不能通过",
+      "passed": false,
+      "ms": 1273,
+      "detail": "tool:ruff not error/incomplete: []",
+      "stack": "Error: tool:ruff not error/incomplete: []\n    at <DEVENGINE_HOME>/tests/stability-tests.js:151:127\n    at test (<DEVENGINE_HOME>/tests/stability-tests.js:54:26)\n    at <DEVENGINE_HOME>/tests/stability-tests.js:142:9"
+    },
+    {
+      "name": "P0-1f 必要测试未执行 → 不能完整通过",
+      "passed": false,
+      "ms": 815,
+      "detail": "tests check not incomplete: []",
+      "stack": "Error: tests check not incomplete: []\n    at <DEVENGINE_HOME>/tests/stability-tests.js:162:123\n    at test (<DEVENGINE_HOME>/tests/stability-tests.js:54:26)\n    at <DEVENGINE_HOME>/tests/stability-tests.js:155:9"
+    },
+    {
+      "name": "P0-2a G5 无证据 passed 必须被拒绝；G0 仍允许灵活通过",
+      "passed": false,
+      "ms": 761,
+      "detail": "G5 passed without evidence was accepted",
+      "stack": "Error: G5 passed without evidence was accepted\n    at <DEVENGINE_HOME>/tests/stability-tests.js:170:31\n    at test (<DEVENGINE_HOME>/tests/stability-tests.js:54:26)\n    at <DEVENGINE_HOME>/tests/stability-tests.js:167:9"
+    },
+    {
+      "name": "P0-2b G5 仅带任意字符串证据不能通过；必须指向有效审查报告且与当前代码快照一致",
+      "passed": false,
+      "ms": 896,
+      "detail": "G5 arbitrary string evidence accepted",
+      "stack": "Error: G5 arbitrary string evidence accepted\n    at <DEVENGINE_HOME>/tests/stability-tests.js:181:31\n    at test (<DEVENGINE_HOME>/tests/stability-tests.js:54:26)\n    at <DEVENGINE_HOME>/tests/stability-tests.js:178:9"
+    },
+    {
+      "name": "P0-2c 人工豁免需完整记录（授权/原因/风险/范围/过期），且状态为 waived 非 passed",
+      "passed": false,
+      "ms": 760,
+      "detail": "valid waiver rejected:  ✘ gate status must be pending|passed|blocked|skipped\n",
+      "stack": "Error: valid waiver rejected:  ✘ gate status must be pending|passed|blocked|skipped\n\n    at <DEVENGINE_HOME>/tests/stability-tests.js:198:31\n    at test (<DEVENGINE_HOME>/tests/stability-tests.js:54:26)\n    at <DEVENGINE_HOME>/tests/stability-tests.js:192:9"
+    },
+    {
+      "name": "P0-2d G6 passed 需要真实发布清单证据（含回滚与勾选项）且 G5 已通过/豁免",
+      "passed": false,
+      "ms": 750,
+      "detail": "G6 passed with no evidence accepted",
+      "stack": "Error: G6 passed with no evidence accepted\n    at <DEVENGINE_HOME>/tests/stability-tests.js:209:31\n    at test (<DEVENGINE_HOME>/tests/stability-tests.js:54:26)\n    at <DEVENGINE_HOME>/tests/stability-tests.js:206:9"
+    },
+    {
+      "name": "P0-3a 审查/测试证据绑定代码快照；代码改动后 resume 标记 G5 失效并警告",
+      "passed": false,
+      "ms": 810,
+      "detail": "review not pass: {}",
+      "stack": "Error: review not pass: {}\n    at <DEVENGINE_HOME>/tests/stability-tests.js:225:60\n    at test (<DEVENGINE_HOME>/tests/stability-tests.js:54:26)\n    at <DEVENGINE_HOME>/tests/stability-tests.js:222:9"
+    },
+    {
+      "name": "P0-3b 非 Git 项目合理降级：文件指纹仍可绑定证据与检测不一致",
+      "passed": false,
+      "ms": 746,
+      "detail": "no-git review not pass: {}",
+      "stack": "Error: no-git review not pass: {}\n    at <DEVENGINE_HOME>/tests/stability-tests.js:257:62\n    at test (<DEVENGINE_HOME>/tests/stability-tests.js:54:26)\n    at <DEVENGINE_HOME>/tests/stability-tests.js:249:9"
+    },
+    {
+      "name": "P1-4 同级目录自动发现 + 环境变量覆盖 + 独立调用保留",
+      "passed": false,
+      "ms": 106,
+      "detail": "sibling PDE not discovered: {\"subsystem\":\"personal-design-engine\",\"available\":false,\"version\":null,\"pde_home\":\"/var/folders/m6/9740k_z53y12ftrxbjgn7s0r0000gn/T/devengine-stability-PXkciy/mono-home/personal-design-engine\",\"design_spec\":null,\"fallback\":\"Use project DESIGN.md and existing design conventions; explicitly tell the user PDE is unavailable.\"}",
+      "stack": "Error: sibling PDE not discovered: {\"subsystem\":\"personal-design-engine\",\"available\":false,\"version\":null,\"pde_home\":\"/var/folders/m6/9740k_z53y12ftrxbjgn7s0r0000gn/T/devengine-stability-PXkciy/mono-home/personal-design-engine\",\"design_spec\":null,\"fallback\":\"Use project DESIGN.md and existing design conventions; explicitly tell the user PDE is unavailable.\"}\n    at <DEVENGINE_HOME>/tests/stability-tests.js:278:57\n    at test (<DEVENGINE_HOME>/tests/stability-tests.js:54:26)\n    at <DEVENGINE_HOME>/tests/stability-tests.js:267:9"
+    },
+    {
+      "name": "P1-4b monorepo 根入口 (pai) 存在并可 status/doctor",
+      "passed": false,
+      "ms": 0,
+      "detail": "no monorepo management entrypoint found in ~/bin/pai, ~/scripts/pai.js, <DEVENGINE_HOME>/bin/pai",
+      "stack": "Error: no monorepo management entrypoint found in ~/bin/pai, ~/scripts/pai.js, <DEVENGINE_HOME>/bin/pai\n    at <DEVENGINE_HOME>/tests/stability-tests.js:291:23\n    at test (<DEVENGINE_HOME>/tests/stability-tests.js:54:26)\n    at <DEVENGINE_HOME>/tests/stability-tests.js:286:9"
+    },
+    {
+      "name": "P1-7 OpenSpec tasks 与 state 一致性检测/修复、多活跃 change 警告",
+      "passed": false,
+      "ms": 986,
+      "detail": "state check missing/failed: ✘ 未知命令：state（运行 devengine help）\n",
+      "stack": "Error: state check missing/failed: ✘ 未知命令：state（运行 devengine help）\n\n    at <DEVENGINE_HOME>/tests/stability-tests.js:308:19\n    at test (<DEVENGINE_HOME>/tests/stability-tests.js:54:26)\n    at <DEVENGINE_HOME>/tests/stability-tests.js:300:9"
+    },
+    {
+      "name": "P1-7b 状态文件损坏检测与修复（不静默覆盖）；并发更新不丢失",
+      "passed": false,
+      "ms": 961,
+      "detail": "corruption not reported: undefined",
+      "stack": "Error: corruption not reported: undefined\n    at <DEVENGINE_HOME>/tests/stability-tests.js:331:71\n    at test (<DEVENGINE_HOME>/tests/stability-tests.js:54:26)\n    at <DEVENGINE_HOME>/tests/stability-tests.js:324:9"
+    },
+    {
+      "name": "P2-10a 不覆盖用户已有同名真实目录；符号链接全局配置写入不破坏链接",
+      "passed": false,
+      "ms": 59,
+      "detail": "EEXIST: file already exists, symlink '/var/folders/m6/9740k_z53y12ftrxbjgn7s0r0000gn/T/devengine-stability-PXkciy/dotfiles-CLAUDE.md' -> '/var/folders/m6/9740k_z53y12ftrxbjgn7s0r0000gn/T/devengine-stability-PXkciy/safe-home/.claude/CLAUDE.md'",
+      "stack": "Error: EEXIST: file already exists, symlink '/var/folders/m6/9740k_z53y12ftrxbjgn7s0r0000gn/T/devengine-stability-PXkciy/dotfiles-CLAUDE.md' -> '/var/folders/m6/9740k_z53y12ftrxbjgn7s0r0000gn/T/devengine-stability-PXkciy/safe-home/.claude/CLAUDE.md'\n    at Object.symlinkSync (node:fs:1889:11)\n    at <DEVENGINE_HOME>/tests/stability-tests.js:363:8\n    at test (<DEVENGINE_HOME>/tests/stability-tests.js:54:26)\n    at <DEVENGINE_HOME>/tests/stability-tests.js:355:9"
+    },
+    {
+      "name": "P2-10b 项目配置的 test_command 不允许 shell 元字符注入",
+      "passed": false,
+      "ms": 991,
+      "detail": "tests check should be error/fail/incomplete: null",
+      "stack": "Error: tests check should be error/fail/incomplete: null\n    at <DEVENGINE_HOME>/tests/stability-tests.js:379:92\n    at test (<DEVENGINE_HOME>/tests/stability-tests.js:54:26)\n    at <DEVENGINE_HOME>/tests/stability-tests.js:371:9"
+    },
+    {
+      "name": "P2-10c 更新/回滚保护私有知识/偏好数据不被覆盖",
+      "passed": false,
+      "ms": 198,
+      "detail": "update overwrote private knowledge store",
+      "stack": "Error: update overwrote private knowledge store\n    at <DEVENGINE_HOME>/tests/stability-tests.js:404:43\n    at test (<DEVENGINE_HOME>/tests/stability-tests.js:54:26)\n    at <DEVENGINE_HOME>/tests/stability-tests.js:383:9"
+    },
+    {
+      "name": "P2-9 审美档案与公开仓库分离；校准样本存在",
+      "passed": false,
+      "ms": 46,
+      "detail": "learn list missing store_path",
+      "stack": "Error: learn list missing store_path\n    at <DEVENGINE_HOME>/tests/stability-tests.js:417:30\n    at test (<DEVENGINE_HOME>/tests/stability-tests.js:54:26)\n    at <DEVENGINE_HOME>/tests/stability-tests.js:410:9"
+    }
+  ]
+}

@@ -48,16 +48,28 @@ function browserCandidates() {
   // Playwright cache fallback
   const cache = process.env.PLAYWRIGHT_BROWSERS_PATH || path.join(home, process.platform === 'darwin' ? 'Library/Caches' : '.cache', 'ms-playwright');
   try {
+    const arch = process.arch === 'arm64' ? 'arm64' : 'x64';
     for (const d of fs.readdirSync(cache)) {
       if (!d.startsWith('chromium')) continue;
       const base = path.join(cache, d);
+      const isShell = d.includes('headless_shell');
       if (process.platform === 'darwin') {
-        const inner = d.includes('headless_shell') ? 'chrome-headless-shell-mac-arm64/chrome-headless-shell' : 'chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing';
-        list.push(path.join(base, inner), path.join(base, 'chrome-mac/Chromium.app/Contents/MacOS/Chromium'), path.join(base, 'chrome-mac/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing'));
+        if (isShell) {
+          list.push(path.join(base, `chrome-headless-shell-mac-${arch}`, 'chrome-headless-shell'));
+        } else {
+          list.push(
+            path.join(base, `chrome-mac-${arch}`, 'Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing'),
+            path.join(base, 'chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing'),
+            path.join(base, 'chrome-mac/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing'),
+            path.join(base, 'chrome-mac/Chromium.app/Contents/MacOS/Chromium'),
+          );
+        }
       } else if (process.platform === 'win32') {
-        list.push(path.join(base, 'chrome-win', 'chrome.exe'), path.join(base, 'chrome-win64', 'chrome.exe'));
+        if (isShell) list.push(path.join(base, 'chrome-headless-shell-win64', 'chrome-headless-shell.exe'), path.join(base, 'chrome-win64', 'headless_shell.exe'));
+        else list.push(path.join(base, 'chrome-win64', 'chrome.exe'), path.join(base, 'chrome-win', 'chrome.exe'));
       } else {
-        list.push(path.join(base, 'chrome-linux', 'chrome'), path.join(base, 'chrome-linux64', 'chrome'));
+        if (isShell) list.push(path.join(base, 'chrome-headless-shell-linux64', 'chrome-headless-shell'));
+        else list.push(path.join(base, 'chrome-linux64', 'chrome'), path.join(base, 'chrome-linux', 'chrome'));
       }
     }
   } catch { /* no cache */ }

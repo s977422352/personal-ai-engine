@@ -2,6 +2,16 @@
 
 All notable changes to Personal Design Engine (PDE) are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
+## [1.1.0] - 2026-12-15
+
+### Fixed / Changed (stability round-1)
+- **Private taste data separated from the public repository**: canonical store moved to `${PDE_STATE_DIR:-~/.pde}/preferences/taste-profile.yaml` (+ generated `personal-taste.md`); legacy files under `preferences/` are auto-migrated on read and git-ignored. `pde learn list --json` now returns `store_path`, `storage: state_dir`, `in_public_repo: false`.
+- **Neutral aesthetic calibration pack** added under `preferences/calibration/` (README + two comparison samples `pair-a.html` high-density console vs `pair-b.html` low-density card workbench); no personal preference data included.
+- **Safe skill installation**: `pde sync` never overwrites an existing unmanaged real directory or a foreign symlink (skips with reason); managed copies still update. Path-qualified backup names for managed instruction files.
+- **Symlink-preserving atomic writes**: `atomicWrite` writes through symlink targets instead of replacing the link.
+- **Browser discovery** extended for Playwright chromium headless-shell caches on macOS/Linux/Windows (CI-friendly).
+- Tests updated for private taste storage; version-agnostic update/rollback test.
+
 ## [1.0.0] - 2026-12-15
 
 ### Added

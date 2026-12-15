@@ -2,6 +2,34 @@
 
 All notable changes to Personal Development Engine (DevEngine). Format: Keep a Changelog; SemVer.
 
+## [1.1.0] - 2026-12-15
+
+### Fixed (stability / round-1 architecture review)
+- **Quality aggregation rewritten to a unified check contract** (`scripts/lib/quality.js`): every check is `pass | fail | incomplete | not_applicable | error`; overall status is `fail` > `error` > `incomplete` > `pass`; exit code 0 only on `pass`. Fixes false-positive pass when PDE unavailable, PDE output unparseable, PDE verdict `fail`/`needs_work`/`needs_visual_review`, coverage below required `quality.pde.min_coverage` (default 1.0), required tests missing, installed required tools skipped, external tool timeout/error, or corrupted `.devengine/project.yaml` (previously silently fell back to defaults).
+- **Evidence-driven gates** (`scripts/lib/handoff.js`): `gate G5 passed` requires a validated review report JSON whose code snapshot matches current code; free-text evidence rejected. `gate G6 passed` requires a completed release checklist (≥3 checked items, version/changelog, rollback plan) AND G5 passed/waived and snapshot unchanged. `G5`/`G6` cannot be silently skipped. Manual waivers use `status=waived` with mandatory `--authorized-by --reason --risk --scope --expires` (expiry → `expired`), recorded in decisions; never disguised as passed. `phase release` requires G5 passed/waived; `phase feedback` requires G6 passed/waived/intentionally_skipped (override `--force`).
+- **Code snapshot binding** (`scripts/lib/snapshot.js`): captures git commit/branch + sha256 content fingerprint over project code (uncommitted & untracked changes included; engine-owned dirs excluded). Review reports embed `code_snapshot`; `resume` detects mismatch, marks G5 `invalidated` and warns; G5 must be re-earned after code changes. Non-git projects fall back to filesystem fingerprint.
+- **Context consistency & recovery**: `devengine state check [--fix]` detects OpenSpec tasks.md ↔ state.yaml ↔ handoff.yaml ↔ AGENTS.md divergence, multiple active changes, stale snapshots; `--fix` reconciles from OpenSpec and refreshes handoff. `devengine state repair` backs up & rebuilds corrupted state.yaml. Corrupted state/project.yaml are reported, never silently overwritten. All state mutations use an exclusive file lock (8 concurrent writes tested).
+- **Safe installs & writes**: `sync` no longer overwrites unmanaged same-name skill directories or foreign symlinks (skips with reason); `atomicWrite` preserves symlink targets; path-qualified backup names; `update` preserves private knowledge stores (`engines/knowledge/*.yaml`) and `config/local.yaml`.
+- **Test-command execution without shell**: project-configured `test_command` parsed and executed without shell (shell metacharacters and `$()` rejected, `rejected` → error check); timeout detection for tools/tests.
+- **Monorepo manager** (`~/personal-ai-engine/bin/pai.js`): new public monorepo checkout with `pai status|doctor|sync|install|update|uninstall`, subsystem resolution env > monorepo sibling > standalone `$HOME`, reproducible `npm ci --ignore-scripts` install. PDE and DevEngine CLI auto-discover a sibling PDE/DevEngine installation (env still wins).
+- **Private taste data separated from public repo** (PDE): taste store moved to `${PDE_STATE_DIR:-~/.pde}/preferences/` with automatic migration from legacy `preferences/` location and `.gitignore` protection; neutral calibration pack added (`preferences/calibration/`).
+- **Cross-platform CI**: GitHub Actions matrix ubuntu/macos/windows × Node 22.20.0 with locked dependency install, Playwright Chromium headless shell, Chinese/space path checks, copy-mode sync/uninstall, all test suites; Windows `.cmd`/junction fallbacks in tests and tools.
+
+### Added
+- `tests/stability-tests.js`: 20 negative/regression tests reproducing the architecture-review findings (0/20 pass before fixes → 20/20 after).
+- `docs/ab-experiment.md` + `tests/ab-experiment/{tasks.json,run-session.js,evaluate.js}`: real A/B experiment framework for 3 product types with independent contexts, usage capture, functional checks, PDE review and blind human evaluation (runs pending model quota).
+- `docs/stability-review-report.md` with before/after comparison, fixes, verification evidence, remaining limits.
+- `docs/evidence/client-verification/README.md`: honest record of real client session attempts (ZCode loaded skills; Codex executable restored 0.177.4 but hit account usage limit; Claude Code initialized but gateway 503; others not installed).
+
+### Changed
+- Review report schema v2: top-level `status` (`pass|fail|incomplete|error`), `checks[]`, `passed`, `exit_code`; `verdict` kept as alias of `status`. README/prompts/workflows updated accordingly.
+- DevEngine `pdeHome()` resolves sibling `../personal-design-engine` (or nested) before `$HOME` default; `PDE_HOME`/`DEVENGINE_HOME` env overrides always win.
+
+### Known limitations (v1.1.0)
+- Real cross-client conversational E2E still incomplete: Codex blocked by account usage limit, Claude Code blocked by third-party gateway 503, Cursor/OpenCode/Gemini/Copilot not installed as executables. Only ZCode session skill loading verified.
+- CI workflow authored and locally simulated under isolated HOME on macOS; GitHub Actions Windows/Linux runners not yet executed.
+- A/B experiment framework ready; real runs not executed (no model quota) → no performance/token conclusions claimed.
+
 ## [1.0.0] - 2026-12-15
 
 ### Added

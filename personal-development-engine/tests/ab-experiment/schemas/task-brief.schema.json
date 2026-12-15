@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "A/B Experiment Task Brief",
+  "type": "object",
+  "required": ["id", "product_type", "title", "prompt", "stack", "checks"],
+  "properties": {
+    "id": { "type": "string" },
+    "product_type": { "type": "string", "enum": ["desktop-admin", "data-admin", "web-product"] },
+    "title": { "type": "string" },
+    "prompt": { "type": "string", "description": "Same requirement text for both groups" },
+    "stack": { "type": "string" },
+    "budget": { "type": "object", "properties": { "max_turns": { "type": "integer" }, "max_minutes": { "type": "integer" } } },
+    "checks": { "type": "array", "items": { "type": "object", "required": ["id", "file", "description"], "properties": { "id": { "type": "string" }, "file": { "type": "string" }, "description": { "type": "string" } } } }
+  }
+}

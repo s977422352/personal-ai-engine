@@ -44,6 +44,7 @@ Phases: **0 Idea → 1 Discovery → 2 Definition → 3 Business Flow → 4 Desi
 Gates (non-waterfall; tasks may overlap, but blocking gates must be recorded):
 - **G0** value & need validation · **G1** product scope & MVP confirmed · **G2** core business flow & interaction confirmed · **G3** key technical risk & architecture confirmed · **G4** tasks & acceptance criteria ready · **G5** functional/engineering quality accepted · **G6** release ready · **G7** real feedback & retrospective.
 - Commands: `devengine gate G3 passed --evidence "..."`, `devengine gate G4 blocked --note "..."`, `devengine gate` (list).
+- **Evidence-driven gates (G5/G6)**: `devengine gate G5 passed` requires a validated review report JSON bound to the CURRENT code snapshot (run `devengine review` first or pass `--evidence <report.json>`; free-text claims are rejected). `devengine gate G6 passed --evidence docs/release/RELEASE.md` requires a completed release checklist (checked items, version/changelog, rollback plan) AND G5 passed/waived. `G5`/`G6` cannot be skipped silently; a manual waiver must be recorded explicitly: `devengine gate G5 waived --authorized-by <who> --reason "..." --risk "..." --scope "..." --expires YYYY-MM-DD` (status becomes `waived`, never `passed`). Code changes after a review automatically invalidate snapshot-bound gates.
 - **User confirmation is required only for**: major product direction changes, scope changes adding to the current version, irreversible decisions, production environment impact/release, extra permissions/credentials/paid services/external accounts. Ordinary engineering decisions are made autonomously per specs.
 
 ## 3. Single sources of truth (never duplicate state)
@@ -92,17 +93,20 @@ Read spec → check context → **write necessary test first where appropriate**
 ## 7. Quality & Release
 
 ```bash
-devengine review --run-tests [--ui http://localhost:3000] [--independent] [--test-command "..."]
+devengine review --run-tests [--ui http://localhost:3000] [--independent] [--required-tools ruff,gitleaks] [--skip-tool x]
 ```
-- Runs built-in checks (secret patterns, TODO/large files), available optional external tools (ruff / semgrep / gitleaks / trivy — **detected only if installed, never auto-installed; missing = gap not pass**), configured test command, and delegates UI review to `pde review`.
-- Records verdict `pass | pass_with_gaps | blocked`, gaps, blockers, explicit independence status.
+- Unified check contract: every check is `pass | fail | incomplete | not_applicable | error`; overall status is `fail` if any fail, else `error`, else `incomplete` if any required check is incomplete/not_applicable, else `pass` (exit 0 only for `pass`). **PDE unavailable / unparseable output / verdict `fail`/`needs_work`/`needs_visual_review` / coverage below `quality.pde.min_coverage` (default 1.0) / tests not run / required tool missing or skipped / timeouts all prevent `pass`.**
+- Optional tools not installed are `not_applicable` and non-blocking; project config `quality.required_tools: [ruff, gitleaks]` makes them required (`incomplete` if absent/skipped). Required tests default on for standard/full/quick.
+- Records `status`, check details, blockers, incomplete reasons, code snapshot, and explicit independence (`independent_review_completed`).
 - Release: checklist, version, build, changelog, migrations, verification, docs, rollback plan, monitoring. **Never publish/deploy to production without explicit authorisation.** Every production/user/account/cost-affecting action requires confirmation.
 
 ## 8. Persistent memory & cross-model handoff
 
 ```bash
-devengine resume            # writes .devengine/handoff.yaml + AGENTS.md snapshot, prints summary
+devengine resume            # writes .devengine/handoff.yaml + AGENTS.md snapshot, prints summary & integrity warnings
 devengine resume --json     # full structured handoff (read this at session start after compaction/model switch)
+devengine state check [--fix]   # consistency: OpenSpec tasks.md ↔ state.yaml ↔ handoff.yaml ↔ AGENTS.md; --fix reconciles
+devengine state repair          # recover corrupted state.yaml (backup + rebuild from project.yaml/OpenSpec)
 ```
 - Authoritative state: `.devengine/state.yaml`. OpenSpec owns specs/tasks. Update state at every phase checkpoint (`devengine phase ...`, `devengine task ...`, `devengine issue ...`).
 - **Never rely on chat history as the only project memory.** When switching models/sessions or resuming interrupted work, read `devengine resume --json` first.
