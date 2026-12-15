@@ -124,6 +124,7 @@ function run(cmd, args = [], opts = {}) {
     encoding: 'utf8', cwd: opts.cwd, env: opts.env || process.env,
     timeout: opts.timeout || 120000, maxBuffer: opts.maxBuffer || 32 * 1024 * 1024, input: opts.input,
     shell: !!opts.shell,
+    windowsVerbatimArguments: !!opts.windowsVerbatimArguments,
   });
   const timedOut = !!(res.error && (res.error.code === 'ETIMEDOUT' || /timed? ?out/i.test(res.error.message || '')));
   return {
@@ -182,9 +183,12 @@ function runUserCommand(command, opts = {}) {
     const exe = tokens[0].toLowerCase();
     if (['npm', 'npx', 'pnpm', 'yarn', 'bun'].includes(exe)) {
       for (const t of tokens) if (t.includes('%')) return { ok: false, status: -1, stdout: '', stderr: 'unsafe % in Windows command', error: 'unsafe % in Windows command', timedOut: false, rejected: true, argv: tokens };
+      const resolved = resolveCommand(tokens[0]);
       const q = (t) => '"' + t.replace(/"/g, '""') + '"';
-      const line = tokens.map(q).join(' ');
-      const r = run(process.env.ComSpec || 'cmd.exe', ['/d', '/s', '/c', line], { ...opts, shell: false });
+      const line = [resolved, ...tokens.slice(1)].map(q).join(' ');
+      // cmd.exe /s /c strips the first and last quote; wrap the whole command in one extra pair of quotes
+      // and pass arguments verbatim so Node does not re-quote them.
+      const r = run(process.env.ComSpec || 'cmd.exe', ['/d', '/s', '/c', `"${line}"`], { ...opts, shell: false, windowsVerbatimArguments: true });
       return { ...r, argv: tokens };
     }
   }
@@ -236,7 +240,7 @@ function runTool(cmd, args, opts = {}) {
     const resolved = resolveCommand(cmd);
     if (/\.(cmd|bat)$/i.test(resolved)) {
       const line = [resolved, ...args].map((a) => '"' + String(a).replace(/"/g, '""') + '"').join(' ');
-      return run(process.env.ComSpec || 'cmd.exe', ['/d', '/s', '/c', line], { ...opts, shell: false });
+      return run(process.env.ComSpec || 'cmd.exe', ['/d', '/s', '/c', `"${line}"`], { ...opts, shell: false, windowsVerbatimArguments: true });
     }
     return run(resolved, args, opts);
   }

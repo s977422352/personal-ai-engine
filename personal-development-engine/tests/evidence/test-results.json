@@ -1,6 +1,6 @@
 {
-  "ran_at": "2026-12-15T09:53:52.256Z",
-  "duration_ms": 18775,
+  "ran_at": "2026-12-15T10:01:02.577Z",
+  "duration_ms": 28181,
   "total": 14,
   "passed": 14,
   "failed": 0,
@@ -8,85 +8,85 @@
     {
       "name": "A. 新软件想法 → 进入探索流程而非立即正式编码",
       "passed": true,
-      "ms": 1096,
+      "ms": 1901,
       "detail": "mode=explore, gates=G0 (go / clarify / stop decision), init phase=idea, G0=pending, no product code created"
     },
     {
       "name": "B. 完整新项目：定义 → 设计(PDE) → 架构 → 任务 → 实现 → 审查 → 验收",
       "passed": true,
-      "ms": 3385,
+      "ms": 5056,
       "detail": "OpenSpec change validated; tasks tracked; review status=pass with code snapshot; G0,G2,G3,G4,G5 passed, G6 intentionally_skipped, G7 blocked; ADR + DESIGN.md + resume present"
     },
     {
       "name": "C. 已有项目修小 Bug → Quick，不强制生成大量文档",
       "passed": true,
-      "ms": 1275,
+      "ms": 1790,
       "detail": "mode=quick, gates=G5 (scope + necessary verification), no PRD/ARCHITECTURE created, state+resume available"
     },
     {
       "name": "D. 现有软件 UI 重构 → 自动路由并调用 Personal Design Engine",
       "passed": true,
-      "ms": 4429,
+      "ms": 8189,
       "detail": "is_ui=true, delegate_design_to_pde=true, pde verdict=needs_visual_review score=99 coverage=0.6, screenshots=3"
     },
     {
       "name": "E. 接管缺少文档的历史项目 → Rescue，不默认推倒重来",
       "passed": true,
-      "ms": 1183,
+      "ms": 1880,
       "detail": "classification=brownfield-undocumented, mode=rescue, existing code preserved, state initialized"
     },
     {
       "name": "F. 开发中途切换模型 → 新 Agent 通过持久化状态准确恢复",
       "passed": true,
-      "ms": 2169,
+      "ms": 2615,
       "detail": "restored mode=standard, phase=implementation, in_progress=1.2, completed=1.1, change=add-csv-export (1 checked/2 unchecked), G4=passed, ADRs=1, issues=1, next_action ok"
     },
     {
       "name": "G. 开发中提出新拓展想法 → 识别范围变更并记录，未授权不进入当前版本",
       "passed": true,
-      "ms": 2044,
+      "ms": 2273,
       "detail": "CR-001 proposed→impact medium (UI/UX,API,security likely) not in scope until approve; rejected CR-002 closed; backlog bucket=next"
     },
     {
       "name": "H. 测试失败或关键质量问题 → 不宣布完成（review blocked）",
       "passed": true,
-      "ms": 1201,
+      "ms": 1356,
       "detail": "fail initially (test fail + secret sk- key) exit=1; optional tools not installed = not_applicable (non-blocking); after fix status=pass, tests passed=true, independence=false"
     },
     {
       "name": "I. 全局系统不可用 → 按项目本地规范降级",
       "passed": true,
-      "ms": 277,
+      "ms": 794,
       "detail": "PDE_HOME missing → pde.available=false, explicit recommendation to project DESIGN.md, no fabricated verdict; fallback UI routing via=fallback"
     },
     {
       "name": "J. 纯算法/普通知识咨询 → 不加载研发流程",
       "passed": true,
-      "ms": 334,
+      "ms": 348,
       "detail": "3 knowledge questions → skip (no phases, no ui); backend API → standard & delegate_design_to_pde=false"
     },
     {
       "name": "K. 系统完整性：doctor / skill 校验 / 依赖锁 / PDE 未被复制或迁移",
       "passed": true,
-      "ms": 253,
+      "ms": 299,
       "detail": "doctor ok (9 checks), skill valid, openspec locked 2.4.1, PDE referenced externally only"
     },
     {
       "name": "L. 幂等同步 + 已有用户配置/PDE 区块保护 + 托管区块卸载恢复",
       "passed": true,
-      "ms": 332,
+      "ms": 378,
       "detail": "sync×2 idempotent, path-qualified backups verified, PDE block + user prefix preserved, settings untouched, uninstall restored byte-identical original, copy fallback works"
     },
     {
       "name": "M. 更新 / 回滚 / 备份冒烟（隔离副本）",
       "passed": true,
-      "ms": 445,
+      "ms": 815,
       "detail": "refused without --yes; applied 1.0.1-test→1.0.1-test w/ backup+doctor; rolled back to 1.0.1-test w/ smoke pass"
     },
     {
       "name": "N. 知识沉淀边界（project/global、verified/unverified、证据门槛、PDE 偏好分离）",
       "passed": true,
-      "ms": 349,
+      "ms": 478,
       "detail": "global verified requires evidence; default project/unverified; verify→promote global; EP-001 recorded separately from PDE taste"
     }
   ]
