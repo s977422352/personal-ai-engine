@@ -65,5 +65,8 @@
 
 ## 6. 真实 CI 记录（v1.1.1 提交后）
 
-见下方 `CI_RECORD`（在推送后由实际 GitHub Actions 运行结果填入）。
+- 运行：GitHub Actions run **49523827772**（commit `f0da3f2` 推送触发；仓库 `s977422352/personal-ai-engine`，workflow `CI`）
+- 结果：**ubuntu-latest ✅ / macos-latest ✅ / windows-latest ✅ 全部通过（3/3）**
+- 覆盖步骤：锁定依赖安装（PDE/DevEngine `npm ci --ignore-scripts`）、Playwright Chromium headless shell、Skill 校验+doctor、中文/空格路径启动器测试、copy 模式 sync/uninstall、PDE 验收测试（14/14）、DevEngine 验收测试（14/14）、DevEngine 稳定性/闭包测试（28/28）、pai status/doctor
+- GitHub API 查询时间：2026-12-15 19:01 (本地)
 
