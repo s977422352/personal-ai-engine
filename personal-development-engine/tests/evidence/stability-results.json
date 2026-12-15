@@ -1,135 +1,177 @@
 {
-  "ran_at": "2026-12-15T10:01:30.895Z",
-  "duration_ms": 27168,
-  "total": 21,
-  "passed": 21,
+  "ran_at": "2026-12-15T10:53:33.066Z",
+  "duration_ms": 65338,
+  "total": 28,
+  "passed": 28,
   "failed": 0,
   "results": [
     {
       "name": "P0-1a PDE 不可用 (--ui, PDE_HOME 缺失) 不能完整通过",
       "passed": true,
-      "ms": 1094,
+      "ms": 1279,
       "detail": "status=incomplete, pde_check=incomplete, exit=1"
     },
     {
       "name": "P0-1b PDE 输出解析失败 → error/incomplete，不能通过",
       "passed": true,
-      "ms": 1569,
+      "ms": 1087,
       "detail": "status=error, pde_check=error"
     },
     {
       "name": "P0-1c PDE verdict=needs_visual_review (覆盖 60%) 不能完整通过；需满足覆盖/主观要求",
       "passed": true,
-      "ms": 5521,
+      "ms": 5329,
       "detail": "status=incomplete, pde_verdict=needs_visual_review, coverage=0.6, exit=1"
     },
     {
       "name": "P0-1d 已安装的必需外部工具被跳过 / 超时失败 → 不能通过",
       "passed": true,
-      "ms": 1118,
+      "ms": 1113,
       "detail": "status=incomplete, tool:ruff=incomplete"
     },
     {
       "name": "P0-1e 外部工具执行超时 → 不能通过",
       "passed": true,
-      "ms": 1338,
+      "ms": 1469,
       "detail": "status=error, tool:ruff=error"
     },
     {
       "name": "P0-1f 必要测试未执行 → 不能完整通过",
       "passed": true,
-      "ms": 962,
+      "ms": 969,
       "detail": "status=incomplete, tests=incomplete"
     },
     {
       "name": "P0-2a G5 无证据 passed 必须被拒绝；G0 仍允许灵活通过",
       "passed": true,
-      "ms": 939,
+      "ms": 981,
       "detail": "G5 no-evidence rejected; G0 flexible pass allowed"
     },
     {
       "name": "P0-2b G5 仅带任意字符串证据不能通过；必须指向有效审查报告且与当前代码快照一致",
       "passed": true,
-      "ms": 1101,
+      "ms": 1313,
       "detail": "stale evidence rejected after code change; baseline review status=pass"
     },
     {
       "name": "P0-2c 人工豁免需完整记录（授权/原因/风险/范围/过期），且状态为 waived 非 passed",
       "passed": true,
-      "ms": 1265,
+      "ms": 1603,
       "detail": "incomplete waiver rejected; complete waiver recorded with status=waived"
     },
     {
       "name": "P0-2d G6 passed 需要真实发布清单证据（含回滚与勾选项）且 G5 已通过/豁免",
       "passed": true,
-      "ms": 935,
+      "ms": 1025,
       "detail": "G6 rejects missing checklist, incomplete checklist, and missing G5"
     },
     {
       "name": "P0-3a 审查/测试证据绑定代码快照；代码改动后 resume 标记 G5 失效并警告",
       "passed": true,
-      "ms": 2277,
+      "ms": 2740,
       "detail": "snapshot captured; edit → invalidated + warning; G5 blocked until re-review; re-review restores pass"
     },
     {
       "name": "P0-3b 非 Git 项目合理降级：文件指纹仍可绑定证据与检测不一致",
       "passed": true,
-      "ms": 1090,
+      "ms": 1258,
       "detail": "non-git fingerprint works; mismatch invalidates G5"
     },
     {
       "name": "P1-4 同级目录自动发现 + 环境变量覆盖 + 独立调用保留",
       "passed": true,
-      "ms": 244,
+      "ms": 259,
       "detail": "sibling auto-discovery works; env override wins"
     },
     {
       "name": "P1-4b monorepo 根入口 (pai) 存在并可 status/doctor",
       "passed": true,
-      "ms": 119,
+      "ms": 97,
       "detail": "entrypoint=<PAI_HOME>/bin/pai.js works"
     },
     {
       "name": "P1-7 OpenSpec tasks 与 state 一致性检测/修复、多活跃 change 警告",
       "passed": true,
-      "ms": 2065,
+      "ms": 2342,
       "detail": "detected mismatch, --fix reconciled from OpenSpec tasks.md, multiple active change warned"
     },
     {
       "name": "P1-7b 状态文件损坏检测与修复（不静默覆盖）；并发更新不丢失",
       "passed": true,
-      "ms": 2976,
+      "ms": 3241,
       "detail": "corruption detected, writes refused, repair works; 8 parallel updates all persisted"
     },
     {
       "name": "P2-10a 不覆盖用户已有同名真实目录；符号链接全局配置写入不破坏链接",
       "passed": true,
-      "ms": 54,
+      "ms": 60,
       "detail": "existing user skill dir protected; symlinked config preserved"
     },
     {
       "name": "P2-10d copy 模式（Windows 回退）同步幂等且共享目标（codex/opencode）不冲突",
       "passed": true,
-      "ms": 192,
+      "ms": 181,
       "detail": "copy sync ×2 idempotent; shared codex/opencode target handled without conflict"
     },
     {
       "name": "P2-10b 项目配置的 test_command 不允许 shell 元字符注入",
       "passed": true,
-      "ms": 2029,
+      "ms": 2125,
       "detail": "metachar rejected: tests=error, marker_created=false; corrupted project.yaml → error"
     },
     {
       "name": "P2-10c 更新/回滚保护私有知识/偏好数据不被覆盖",
       "passed": true,
-      "ms": 192,
+      "ms": 197,
       "detail": "update preserved private knowledge store and local config"
     },
     {
       "name": "P2-9 审美档案与公开仓库分离；校准样本存在",
       "passed": true,
-      "ms": 88,
+      "ms": 93,
       "detail": "taste store relocated to state dir (preferences/preferences); calibration pack present"
+    },
+    {
+      "name": "P0-1g UI 审查必需性：未传 --ui 但配置 ui_scope=required / 有 UI 变更或 UI 文件时不得 not_applicable",
+      "passed": true,
+      "ms": 4535,
+      "detail": "ui_scope=required → incomplete; UI change/title → required; UI source file → required; backend-only --no-ui → not_applicable"
+    },
+    {
+      "name": "P0-1h visual-findings 透传 + 覆盖全的主观评价后存在正常 G5 pass 路径",
+      "passed": true,
+      "ms": 9242,
+      "detail": "incomplete(0.6) → --visual-findings (real screenshot) → status=pass → gate G5 passed"
+    },
+    {
+      "name": "P0-1i 导入经过验证的 PDE 报告：合法报告可让 G5 通过，伪造/不完整/篡改报告被拒",
+      "passed": true,
+      "ms": 6349,
+      "detail": "import real PDE report → DevEngine pass → G5 pass; tampered coverage=0.6 report rejected; stale report rejected after code change"
+    },
+    {
+      "name": "P0-1j validateReviewEvidence 强化：伪造 status=pass、缺失必备检查、篡改聚合、策略不匹配均拒绝",
+      "passed": true,
+      "ms": 1988,
+      "detail": "valid=accepted; forged=rejected; missing-required=rejected; bad-schema=rejected; policy-mismatch=rejected; missing-evidence=rejected; pde-gates=rejected"
+    },
+    {
+      "name": "P1-4 证据快照三联指纹（代码/需求/策略）+ 引擎状态不循环失效 + 截断/大文件/不可读降级记录",
+      "passed": true,
+      "ms": 4317,
+      "detail": "three-part snapshot ok; report outside .devengine validated; state writes stable; requirements/policy drift invalidates G5; degradation truncated=true large=1"
+    },
+    {
+      "name": "P1-5 G6 状态检查：发布清单删除/内容哈希变化/G5 失效时 G6 标记 invalidated",
+      "passed": true,
+      "ms": 5232,
+      "detail": "G6 revalidates checklist existence + sha256 + G5/snapshot; content change / deletion / code change all → invalidated"
+    },
+    {
+      "name": "P1-6 G5/G6 人工豁免绑定代码版本与需求范围；范围/代码变化后豁免自动失效",
+      "passed": true,
+      "ms": 4912,
+      "detail": "waiver records applicable code+requirements snapshots; code change / spec change / version scope change → invalidated"
     }
   ]
 }

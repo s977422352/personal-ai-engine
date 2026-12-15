@@ -60,10 +60,12 @@ function gateStatus(root) {
       required_evidence: def.required, evidence: rec.evidence || [], note: rec.note || '',
       waiver: rec.waiver || null, evidence_valid: rec.evidence_valid === undefined ? null : rec.evidence_valid,
       code_snapshot: rec.code_snapshot ? snapshot.shortSummary(rec.code_snapshot) : null,
+      requirements_fingerprint: rec.requirements_snapshot && rec.requirements_snapshot.fingerprint ? rec.requirements_snapshot.fingerprint : null,
       decided_at: rec.decided_at || null,
     };
   }
-  // G5 effective status: validate linked evidence against CURRENT code snapshot.
+
+  // G5 effective status: validate linked evidence against CURRENT code + requirements + policy.
   const g5 = state.stage_gates && state.stage_gates.G5;
   if (g5 && typeof g5 === 'object' && g5.status === 'passed') {
     const reportPath = g5.evidence && g5.evidence[0] ? path.resolve(root, String(g5.evidence[0])) : (g5.report ? path.resolve(root, String(g5.report)) : null);
@@ -74,27 +76,71 @@ function gateStatus(root) {
       out.G5.invalidation_reasons = v.reasons;
     }
   }
-  // waiver expiry
+
+  // Human waivers: validate expiry AND applicability to current code/requirements.
   for (const [id, g] of Object.entries(out)) {
-    if (g.status === 'waived' && g.waiver && g.waiver.expires) {
-      const exp = Date.parse(g.waiver.expires + (String(g.waiver.expires).length <= 10 ? 'T23:59:59Z' : ''));
-      if (Number.isFinite(exp) && Date.now() > exp) { out[id].status = 'expired'; out[id].expired_reason = `waiver expired at ${g.waiver.expires}`; }
-    }
-  }
-  // G6 invalidation when code changed since release snapshot / G5 invalid
-  const g6 = state.stage_gates && state.stage_gates.G6;
-  if (g6 && typeof g6 === 'object' && g6.status === 'passed') {
-    if (!['passed', 'waived'].includes(out.G5.status)) {
-      out.G6.recorded_status = 'passed'; out.G6.status = 'invalidated';
-      out.G6.invalidation_reasons = [`G5 is ${out.G5.status}; release preparation cannot remain valid without accepted quality gate`];
-    } else if (g6.code_snapshot && g6.code_snapshot.fingerprint) {
-      const cur = snapshot.capture(root);
-      if (cur.fingerprint !== g6.code_snapshot.fingerprint) {
-        out.G6.recorded_status = 'passed'; out.G6.status = 'invalidated';
-        out.G6.invalidation_reasons = ['code changed after release gate snapshot'];
+    if (g.status === 'waived' && g.waiver) {
+      const w = g.waiver;
+      const reasons = [];
+      if (w.expires) {
+        const exp = Date.parse(w.expires + (String(w.expires).length <= 10 ? 'T23:59:59Z' : ''));
+        if (Number.isFinite(exp) && Date.now() > exp) reasons.push(`waiver expired at ${w.expires}`);
+      }
+      if (w.code_snapshot && w.code_snapshot.fingerprint) {
+        try {
+          const cmpCode = snapshot.compare(root, w.code_snapshot);
+          if (!cmpCode.same) reasons.push(`code changed since waiver was granted (${cmpCode.reasons.join('; ')})`);
+        } catch (e) { reasons.push(`code snapshot comparison failed: ${e.message}`); }
+      }
+      if (w.requirements_snapshot && w.requirements_snapshot.fingerprint) {
+        try {
+          const cmpReq = snapshot.compareRequirements(root, w.requirements_snapshot);
+          if (!cmpReq.same) reasons.push(`requirements scope changed since waiver was granted (${cmpReq.reasons.join('; ')})`);
+        } catch (e) { reasons.push(`requirements snapshot comparison failed: ${e.message}`); }
+      }
+      if (reasons.length) {
+        const expiredOnly = reasons.every((r) => /expired/.test(r));
+        out[id].recorded_status = 'waived';
+        out[id].status = expiredOnly ? 'expired' : 'invalidated';
+        out[id].invalidation_reasons = reasons;
+        out[id].expired_reason = expiredOnly ? reasons[0] : undefined;
       }
     }
   }
+
+  // G6 = release readiness: checklist must still exist with matching sha256, snapshots must match, and G5 must be valid.
+  const g6 = state.stage_gates && state.stage_gates.G6;
+  if (g6 && typeof g6 === 'object' && g6.status === 'passed') {
+    const reasons = [];
+    if (!['passed', 'waived'].includes(out.G5.status)) reasons.push(`G5 is ${out.G5.status}; release preparation cannot remain valid without accepted quality gate`);
+    const rc = g6.release_checklist || null;
+    if (!rc || !rc.path) reasons.push('G6 record has no release_checklist reference');
+    else {
+      const absChecklist = path.resolve(root, String(rc.path));
+      if (!fs.existsSync(absChecklist)) reasons.push(`release checklist file no longer exists: ${rc.path}`);
+      else {
+        const currentHash = u.sha256Text(u.readText(absChecklist, ''));
+        if (!rc.sha256 || rc.sha256 !== currentHash) reasons.push('release checklist content changed since G6 approval (sha256 mismatch)');
+        const relNow = quality.validateReleaseEvidence(absChecklist);
+        if (!relNow.valid) reasons.push(`release checklist no longer valid: ${relNow.reasons.join('; ')}`);
+      }
+    }
+    if (g6.requirements_snapshot && g6.requirements_snapshot.fingerprint) {
+      const cmpReq = snapshot.compareRequirements(root, g6.requirements_snapshot);
+      if (!cmpReq.same) reasons.push(`requirements scope changed after G6 approval (${cmpReq.reasons.join('; ')})`);
+    }
+    if (g6.code_snapshot && g6.code_snapshot.fingerprint) {
+      const cmpCode = snapshot.compare(root, g6.code_snapshot.code && g6.code_snapshot.code.fingerprint ? g6.code_snapshot.code : g6.code_snapshot);
+      if (!cmpCode.same) reasons.push(`code changed after release gate snapshot (${cmpCode.reasons.join('; ')})`);
+    }
+    if (reasons.length) {
+      const firstInvalid = reasons.some((r) => /G5/.test(r));
+      out.G6.recorded_status = 'passed';
+      out.G6.status = firstInvalid ? 'invalidated' : 'invalidated';
+      out.G6.invalidation_reasons = reasons;
+    }
+  }
+  // G6 intentionally_skipped / waived validity handled by waiver loop above (waived) and as-is (intentionally_skipped).
   return out;
 }
 
@@ -141,6 +187,7 @@ function setGate(root, id, status, opts = {}) {
     }
     gateRecord = {
       evidence: [path.relative(root, reportPath)], evidence_valid: true, code_snapshot: rep.code_snapshot,
+      requirements_snapshot: rep.requirements_snapshot || null, policy_snapshot: rep.policy_snapshot || null,
       report_status: rep.status, report_ran_at: rep.ran_at,
       independence: rep.independence ? rep.independence.independent_review_completed : false,
     };
@@ -155,6 +202,7 @@ function setGate(root, id, status, opts = {}) {
     if (!['passed', 'waived'].includes(gates.G5.status)) throw new Error(`G6 passed requires G5 passed or waived (current G5: ${gates.G5.status}${gates.G5.invalidation_reasons ? ' — ' + gates.G5.invalidation_reasons.join('; ') : ''})`);
     gateRecord = {
       evidence: [path.relative(root, checklistPath)], evidence_valid: true, code_snapshot: snapshot.capture(root),
+      requirements_snapshot: snapshot.captureRequirements(root),
       release_checklist: { path: path.relative(root, checklistPath), checked_items: rel.checked, sha256: u.sha256Text(u.readText(checklistPath, '')) },
       g5_at_release: gates.G5.status,
     };
@@ -165,8 +213,17 @@ function setGate(root, id, status, opts = {}) {
     if (!w.ok) throw new Error(w.reason);
     gateRecord = {
       evidence: evidence.length ? evidence : [`waiver: ${opts.reason}`], evidence_valid: null,
-      waiver: { authorized_by: String(opts.authorizedBy), authorized_at: u.isoNow(), reason: String(opts.reason), risk: String(opts.risk), scope: String(opts.scope), expires: String(opts.expires) },
+      waiver: {
+        authorized_by: String(opts.authorizedBy), authorized_at: u.isoNow(), reason: String(opts.reason), risk: String(opts.risk), scope: String(opts.scope), expires: String(opts.expires),
+        // Explicit applicability: which code version and requirement scope this waiver covers.
+        code_snapshot: snapshot.captureCode(root),
+        requirements_snapshot: snapshot.captureRequirements(root),
+        applicable_code: { commit: (snapshot.captureCode(root).commit || null), fingerprint: snapshot.captureCode(root).fingerprint },
+        applicable_requirements: { fingerprint: snapshot.captureRequirements(root).fingerprint, scope: snapshot.captureRequirements(root).scope },
+        re_evaluate_if_changed: 'code or requirements scope changes invalidate this waiver (status becomes invalidated); re-run review or grant a new waiver',
+      },
       code_snapshot: snapshot.capture(root),
+      requirements_snapshot: snapshot.captureRequirements(root),
     };
   }
 
@@ -404,6 +461,16 @@ function buildResume(root) {
     const cmp = snapshot.compare(root, snapshotRef);
     if (!cmp.same) { codeMismatch = true; integrityIssues.push(`code snapshot changed since last review/gate: ${cmp.reasons.join('; ')}`); }
   }
+  // Requirements/policy drift warnings (non-fatal but surfaced in integrity)
+  if (state.last_review && state.last_review.requirements_snapshot) {
+    const cmpR = snapshot.compareRequirements(root, state.last_review.requirements_snapshot);
+    if (!cmpR.same) { integrityIssues.push(`requirements changed since last review: ${cmpR.reasons.join('; ')}`); }
+  }
+  if (state.last_review && state.last_review.policy_snapshot) {
+    let pcfgNow = {}; try { pcfgNow = cfg.loadProjectConfig(root) || {}; } catch { pcfgNow = {}; }
+    const cmpP = snapshot.comparePolicy(pcfgNow, state.last_review.policy_snapshot);
+    if (!cmpP.same) integrityIssues.push(`quality policy changed since last review: ${cmpP.reasons.join('; ')}`);
+  }
   for (const [id, g] of Object.entries(gates)) {
     if (g.status === 'invalidated') { integrityIssues.push(`${id} invalidated: ${(g.invalidation_reasons || []).join('; ')}`); stale.push(`${id} invalidated — re-run review/gate before relying on it`); }
     if (g.status === 'expired') { integrityIssues.push(`${id} waiver expired: ${g.expired_reason}`); stale.push(`${id} waiver expired`); }
@@ -534,9 +601,17 @@ function recordReview(root, report, outFile) {
     if (report.tests && report.tests.ran) {
       state.last_test = { ran_at: now, command: report.tests.command, ok: report.tests.ok, exit: report.tests.exit, summary: report.tests.ok ? 'passed' : (report.tests.timed_out ? 'timeout' : 'FAILED'), code_snapshot: report.code_snapshot || null };
     }
+    state.last_review.requirements_snapshot = report.requirements_snapshot || null;
+    state.last_review.policy_snapshot = report.policy_snapshot || null;
     const g5 = state.stage_gates && state.stage_gates.G5;
-    if (g5 && typeof g5 === 'object' && g5.status === 'passed' && g5.code_snapshot && report.code_snapshot && g5.code_snapshot.fingerprint !== report.code_snapshot.fingerprint) {
-      state.stage_gates.G5 = { ...g5, status: 'invalidated', invalidated_at: now, invalidation_reasons: ['code changed after previous G5 approval; awaiting new G5'] };
+    if (g5 && typeof g5 === 'object' && g5.status === 'passed' && g5.code_snapshot && report.code_snapshot) {
+      const oldCode = g5.code_snapshot.code && g5.code_snapshot.code.fingerprint ? g5.code_snapshot.code.fingerprint : g5.code_snapshot.fingerprint;
+      const newCode = report.code_snapshot.code && report.code_snapshot.code.fingerprint ? report.code_snapshot.code.fingerprint : report.code_snapshot.fingerprint;
+      if (oldCode && newCode && oldCode !== newCode) {
+        state.stage_gates.G5 = { ...g5, status: 'invalidated', invalidated_at: now, invalidation_reasons: ['code changed after previous G5 approval; awaiting new G5'] };
+      } else if (g5.requirements_snapshot && report.requirements_snapshot && g5.requirements_snapshot.fingerprint !== report.requirements_snapshot.fingerprint) {
+        state.stage_gates.G5 = { ...g5, status: 'invalidated', invalidated_at: now, invalidation_reasons: ['requirements changed after previous G5 approval; awaiting new G5'] };
+      }
     }
     return state.last_review;
   });

@@ -1,6 +1,6 @@
 {
-  "ran_at": "2026-12-15T09:55:38.412Z",
-  "duration_ms": 24564,
+  "ran_at": "2026-12-15T10:55:00.909Z",
+  "duration_ms": 23391,
   "total": 14,
   "passed": 14,
   "failed": 0,
@@ -8,79 +8,79 @@
     {
       "name": "1. 全局 Skill 格式验证（Agent Skills 规范）",
       "passed": true,
-      "ms": 88,
+      "ms": 47,
       "detail": "valid, description=762/1024 chars, body=ok"
     },
     {
       "name": "2. 已安装 Agent 的全局发现验证",
       "passed": true,
-      "ms": 153,
+      "ms": 127,
       "detail": "discovered at ~/.agents, ~/.claude, ~/.cursor; detected clients: claude-code, codex, cursor, opencode"
     },
     {
       "name": "3. 浏览器截图能力验证（Playwright core + Chrome + axe + Impeccable）",
       "passed": true,
-      "ms": 6143,
+      "ms": 5274,
       "detail": "good=needs_visual_review/100(0.6), bad=fail/46 gates=critical-accessibility+horizontal-overflow"
     },
     {
       "name": "4. 不同项目路径下的调用测试（React 项目 + Python 桌面 WebView 项目 + 子目录调用）",
       "passed": true,
-      "ms": 2302,
+      "ms": 2537,
       "detail": "proj-react (react stack), proj-pywebview detected PyWebView, nested cwd → proj-react"
     },
     {
       "name": "5. 非 UI 任务不触发完整工作流",
       "passed": true,
-      "ms": 185,
+      "ms": 188,
       "detail": "3 non-UI → skip; UI → standard; whole redesign → full; mixed → warning"
     },
     {
       "name": "6. 项目级规范覆盖全局默认规范",
       "passed": true,
-      "ms": 2334,
+      "ms": 2267,
       "detail": "project weights 50/50 override applied to review; DESIGN.md linted; global defaults untouched"
     },
     {
       "name": "7/8/12. 重复安装幂等性 + 配置备份恢复 + 已有用户配置未被破坏",
       "passed": true,
-      "ms": 483,
+      "ms": 457,
       "detail": "sync×2 idempotent, backup verified, user content & settings preserved, uninstall restored, copy fallback (Windows) works"
     },
     {
       "name": "9. 第三方依赖版本锁定验证",
       "passed": true,
-      "ms": 2,
+      "ms": 1,
       "detail": "10 locked deps; 6 npm versions exact-match; 134 design refs; package-lock present"
     },
     {
       "name": "10. 无视觉模型、无 MCP、无网络、无浏览器时的降级测试",
       "passed": true,
-      "ms": 4298,
+      "ms": 4329,
       "detail": "no-browser → static_checks_only; offline local → playwright_core; no-python → degraded search; MCP optional; evidence-less visual finding rejected"
     },
     {
       "name": "11. 更新与回滚机制测试（备份 + 冒烟 + 失败保护）",
       "passed": true,
-      "ms": 884,
+      "ms": 862,
       "detail": "refuses without --yes; apply 1.0.0→1.0.1-test with backup+doctor smoke; rollback restores 1.0.0; check is non-mutating"
     },
     {
       "name": "13. 个人审美偏好管理（confirmed / inferred / principle、作用域与持久化）",
       "passed": true,
-      "ms": 508,
+      "ms": 591,
       "detail": "2 preferences persisted (yaml+md); confirmed/inferred/archived lifecycle; product-type scoping works"
     },
     {
       "name": "14. 离线设计知识检索（UI UX Pro Max + 参考规范 + 本地知识库）",
       "passed": true,
-      "ms": 664,
+      "ms": 447,
       "detail": "design-system ok (4093 chars), domain/ux ok, refs=5, local hits=5"
     },
     {
       "name": "15. 截图基线与视觉回归（更新需显式 --approve）",
       "passed": true,
-      "ms": 6517,
+      "ms": 6260,
       "detail": "baseline saved 3 viewports; unapproved update refused; identical review diff=identical; --approve works"
     },
     {

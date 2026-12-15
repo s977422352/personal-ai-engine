@@ -46,16 +46,16 @@ personal-ai-engine/
 ├── bin/pai, bin/pai.js                # monorepo 统一管理入口（安装/状态/健康/同步/升级/卸载）
 ├── .github/workflows/ci.yml           # macOS / Ubuntu / Windows × Node 22.20 测试矩阵
 ├── personal-design-engine/            # PDE v1.1.0：设计子系统（Skill、知识库、校准样本、工作流、模板、vendor 工具链）
-└── personal-development-engine/       # DevEngine v1.1.0：研发流程（Skill、工作流、策略、模板、引擎层、OpenSpec、A/B 框架）
+└── personal-development-engine/       # DevEngine v1.1.1：研发流程（Skill、工作流、策略、模板、引擎层、OpenSpec、A/B 框架）
 ```
 
-## 稳定性契约（v1.1.0）
+## 稳定性契约（v1.1.1）
 
-- `devengine review` 统一检查状态 `pass | fail | incomplete | not_applicable | error`；仅全部必需检查通过才 `pass`（退出码 0）。PDE 不可用/解析失败/`needs_visual_review`/覆盖率不足/必需工具跳过/超时/测试未执行均不得通过。
-- `devengine gate G5 passed` 需有效审查报告 JSON 且与当前代码快照（commit/分支/内容指纹）一致；`G6 passed` 需完整发布清单且 G5 已通过/豁免；人工豁免必须 `waived --authorized-by --reason --risk --scope --expires`。代码改动后旧 G5 自动失效。
+- `devengine review` 统一检查状态 `pass | fail | incomplete | not_applicable | error`；仅全部必需检查通过才 `pass`（退出码 0）。PDE 不可用/解析失败/`needs_visual_review`/覆盖率不足/必需工具跳过/超时/测试未执行均不得通过。UI 审查必需性按 `ui_scope` 配置/变更范围/UI 文件自动判断（未传 `--ui` 不再默认 not_applicable）。
+- `devengine gate G5 passed` 需有效审查报告 JSON 且与当前代码/需求范围/质量策略三联快照一致；`--visual-findings` 透传或 `--import-pde-report` 可完成 PDE 视觉验收闭环。`G6 passed` 需完整发布清单且 G5 已通过/豁免；`resume`/`gate` 每次重验发布清单存在性与 sha256。人工豁免绑定适用代码与需求范围，范围变化自动失效。
 - `devengine state check [--fix]` 校验 OpenSpec ↔ state ↔ handoff ↔ AGENTS 一致性；`state repair` 备份重建损坏状态；并发写入有文件锁。
 - `pde` 私人审美数据存放于 `${PDE_STATE_DIR:-~/.pde}/preferences/`，不在公开仓库；公开仓库仅含中性校准样本 `preferences/calibration/`。
-- 详见 `personal-development-engine/docs/stability-review-report.md` 与 `personal-development-engine/docs/ab-experiment.md`。
+- 详见 `personal-development-engine/docs/closure-review-report.md`（v1.1.1）、`docs/stability-review-report.md`（v1.1.0）、`docs/ab-experiment.md`。
 
 ## 第三方与许可证
 

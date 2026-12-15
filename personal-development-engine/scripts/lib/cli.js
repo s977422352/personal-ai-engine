@@ -36,7 +36,7 @@ function cmdHelp() {
     '  task <id> --status done|in_progress|blocked|todo [--title ..]  任务状态（引用 OpenSpec tasks）',
     '  issue <known_issues|risks|blockers> "..."',
     '  change new|status|validate|instructions ...   转发 vendored OpenSpec CLI（单一规范后端）',
-    '  review [--ui <url|file>] [--run-tests] [--required-tools ruff,gitleaks] [--skip-tool x] [--independent]  质量审查（统一状态：pass|fail|incomplete|not_applicable|error）',
+    '  review [--ui <url|file>] [--visual-findings f.json] [--import-pde-report report.json] [--no-ui] [--run-tests] [--required-tools a,b] [--skip-tool x] [--independent]  质量审查（统一状态：pass|fail|incomplete|not_applicable|error）',
     '  adr new "标题" [--context .. --decision .. --status proposed|accepted]  新建架构决策记录',
     '  learn add|verify|promote|reject|list ...       跨项目研发经验库',
     '  sync [--adapter x,y] [--all] [--method auto]   幂等注册全局 Skill 与托管区块',
@@ -494,12 +494,27 @@ function cmdReview(opts) {
   if (opts.flags.ui && !opts.flags.json) u.info('正在运行质量审查（含 PDE 视觉审查时可能需要数秒）...');
   const requiredTools = opts.flags['required-tools'] ? String(opts.flags['required-tools']).split(',').map((x) => x.trim()).filter(Boolean) : null;
   const skipTools = opts.flags['skip-tool'] ? (Array.isArray(opts.flags['skip-tool']) ? opts.flags['skip-tool'] : String(opts.flags['skip-tool']).split(',').map((x) => x.trim())).filter(Boolean) : null;
+  const outFile = opts.flags.out ? path.resolve(String(opts.flags.out)) : path.join(root, '.devengine', 'reviews', `run-${u.timestamp()}.json`);
+  // If the report is written inside the project root outside .devengine/, exclude it from the code snapshot so it never self-invalidates.
+  const excludeRelPaths = [];
+  try {
+    const roots = [path.resolve(root)];
+    try { roots.push(fs.realpathSync(root)); } catch { /* ignore */ }
+    const files = [path.resolve(outFile)];
+    try { files.push(path.join(fs.realpathSync(path.dirname(outFile)), path.basename(outFile))); } catch { /* dir may not exist yet */ }
+    let rel = null;
+    for (const r of roots) for (const f of files) { if (f === r || f.startsWith(r + path.sep)) { rel = path.relative(r, f).split(path.sep).join('/'); break; } }
+    if (rel) excludeRelPaths.push(rel);
+  } catch { /* ignore */ }
   return quality.runQuality(root, {
     uiTarget: opts.flags.ui, runTests: !!opts.flags['run-tests'],
     testCommand: opts.flags['test-command'], independent: !!opts.flags.independent, noExternalTools: !!opts.flags['no-external-tools'],
     requiredTools, skipTools, timeout: opts.flags.timeout ? Number(opts.flags.timeout) : undefined,
+    visualFindings: opts.flags['visual-findings'] ? String(opts.flags['visual-findings']) : undefined,
+    importPdeReport: opts.flags['import-pde-report'] ? String(opts.flags['import-pde-report']) : undefined,
+    noUi: !!opts.flags['no-ui'], uiScope: opts.flags['ui-scope'] ? String(opts.flags['ui-scope']) : undefined,
+    excludeRelPaths,
   }).then((report) => {
-    const outFile = opts.flags.out ? path.resolve(String(opts.flags.out)) : path.join(root, '.devengine', 'reviews', `run-${u.timestamp()}.json`);
     u.writeJson(outFile, report);
     // record into state under lock unless project has no state
     try {
@@ -514,7 +529,8 @@ function cmdReview(opts) {
     if (report.tools.length) u.print(`外部工具：${report.tools.map((t) => `${t.name}=${t.status}${t.findings_count === null ? '' : `(${t.findings_count})`}`).join(' ')}`);
     if (report.optional_tools_not_installed && report.optional_tools_not_installed.length) u.print(`可选工具未安装（not_applicable，不计入通过）：${report.optional_tools_not_installed.join(', ')}`);
     if (report.tools_skipped && report.tools_skipped.length) u.print(`工具被跳过：${report.tools_skipped.map((t) => `${t.name}${t.required ? '[required]' : '[optional]'}`).join(', ')}`);
-    if (report.pde) u.print(`PDE 视觉审查：${report.pde.available ? `${report.pde.verdict} ${report.pde.total_score ?? ''}/100（覆盖 ${report.pde.coverage ?? '?'}，mode=${report.pde.visual_mode}）` : `不可用 → ${report.pde.recommendation}`}`);
+    if (report.ui_review) u.print(`UI 审查：${report.ui_review.required ? '必需' : '不需要'}（${report.ui_review.reason}）`);
+    if (report.pde) u.print(`PDE 视觉审查：${report.pde.available ? `${report.pde.verdict} ${report.pde.total_score ?? ''}/100（覆盖 ${report.pde.coverage ?? '?'}，mode=${report.pde.visual_mode}${report.pde.source ? `，source=${report.pde.source}` : ''}）` : `不可用 → ${report.pde.recommendation}`}`);
     for (const c of report.checks) if (c.status !== 'pass' && c.status !== 'not_applicable') u.print(`  [${c.status}] ${c.id}: ${c.details}`);
     for (const b of report.blockers) u.warn(`阻塞：${b}`);
     for (const m of report.incomplete_reasons || []) u.info(`未完成/缺口：${m}`);

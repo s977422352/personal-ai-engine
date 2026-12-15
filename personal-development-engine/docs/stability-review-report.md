@@ -1,9 +1,9 @@
 # 第一轮独立架构审查 — 稳定性修复报告
 
 - 日期：2026-12-15
-- 版本：DevEngine 1.1.0 · PDE 1.1.0
-- 修复前基线：`tests/evidence/stability-before-fix.json`（0/20 通过，18.2s）
-- 修复后回归：`tests/evidence/stability-results.json`（**21/21 通过**，27.2s）
+- 版本：DevEngine 1.1.0 · PDE 1.1.0（第一轮）；之后第二/三轮闭包修复至 **DevEngine 1.1.1**，见 `docs/closure-review-report.md`
+- 第一轮修复前基线：`tests/evidence/stability-before-fix.json`（0/20 通过，18.2s）
+- 第一轮修复后回归：`tests/evidence/stability-results.json`（第一轮为 21/21；v1.1.1 扩展后为 28/28，详见 closure-review-report）
 - 功能验收回归：DevEngine `14/14` · PDE `14/14`
 
 ## 1. 复核结论（修复前确实存在的问题）
@@ -71,11 +71,11 @@
 
 ## 4. 验证证据汇总
 
-- 稳定性负向/回归测试：**21/21 通过**（修复前 0/20）— `tests/evidence/stability-results.json`。
+- 稳定性负向/回归测试：**v1.1.0 第一轮为 21/21（修复前 0/20）；v1.1.1 闭包测试扩展后为 28/28** — `tests/evidence/stability-results.json`。
 - DevEngine 功能验收：**14/14 通过** — `tests/evidence/test-results.json`。
 - PDE 功能验收：**14/14 通过** — `personal-design-engine/tests/evidence/test-results.json`。
-- 隔离 HOME 模拟 CI 流程（macOS 本机）：PDE 14/14、DevEngine 14/14、稳定性 21/21；含中文+空格路径启动器、copy 模式同步/卸载。
-- **GitHub Actions 真实 CI（run 49514134785, commit a5418f6）：Ubuntu ✅ / macOS ✅ / Windows ✅ 全部通过** — 含依赖锁定安装、Playwright headless shell、中文+空格路径、copy 模式 sync、全部三套测试与 pai 状态检查。
+- 隔离 HOME 模拟 CI 流程（macOS 本机，v1.1.0）：PDE 14/14、DevEngine 14/14、稳定性 21/21（v1.1.1 为 28/28）；含中文+空格路径启动器、copy 模式同步/卸载。
+- **GitHub Actions 真实 CI（历史记录：run 49514134785, commit a5418f6, v1.1.0）：Ubuntu ✅ / macOS ✅ / Windows ✅ 全部通过** — 含依赖锁定安装、Playwright headless shell、中文+空格路径、copy 模式 sync、全部三套测试与 pai 状态检查。v1.1.1 提交后的最新 CI 运行结果见 `docs/closure-review-report.md`。
 - 真实客户端尝试记录：`docs/evidence/client-verification/README.md`。
 - A/B 真实实验设计+框架：`docs/ab-experiment.md`、`tests/ab-experiment/`（未运行真实模型，因为 Codex 账户限流与 Claude Code 网关 503；未编造数据）。
 
@@ -83,9 +83,9 @@
 
 | 项 | 状态 | 说明 |
 |---|---|---|
-| P0-1/2/3、P1-4、P1-7、P2-9/10 代码行为 | **已实际验证** | 真实 CLI 子进程执行 + 负向断言（20/20） |
+| P0-1/2/3、P1-4、P1-7、P2-9/10 代码行为 | **已实际验证** | 真实 CLI 子进程执行 + 负向断言（第一轮 20/20；v1.1.1 扩展后 28/28） |
 | PDE/DevEngine 原有功能回归 | **已实际验证** | 本地 14/14 + 14/14 |
-| GitHub Actions CI | **已实际验证** | run 49514134785：ubuntu-latest / macos-latest / windows-latest 全通过（3/3） |
+| GitHub Actions CI | **已实际验证** | v1.1.0：run 49514134785（ubuntu/macos/windows 3/3 通过）；v1.1.1：见 closure-review-report 中记录的最新 run |
 | Windows/Linux 原生运行 | **CI 已验证（GitHub runner）** | GitHub Actions ubuntu-latest / windows-latest 实机 runner 运行三套测试通过；本地仅 macOS 实机 |
 | ZCode 加载 Skill | **已实际验证** | 本会话系统技能列表出现 personal-development-engine / personal-design-engine |
 | Codex 真实会话 | **部分验证（受阻）** | 0.177.4 可执行；`codex exec` 能启动并输出 JSONL；因账户用量限制（usage limit）未获得模型回复 |

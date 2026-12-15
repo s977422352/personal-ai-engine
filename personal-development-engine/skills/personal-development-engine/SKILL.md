@@ -93,8 +93,11 @@ Read spec → check context → **write necessary test first where appropriate**
 ## 7. Quality & Release
 
 ```bash
-devengine review --run-tests [--ui http://localhost:3000] [--independent] [--required-tools ruff,gitleaks] [--skip-tool x]
+devengine review --run-tests [--ui http://localhost:3000] [--visual-findings f.json] [--import-pde-report report.json] [--no-ui] [--independent] [--required-tools ruff,gitleaks] [--skip-tool x]
 ```
+- **UI review necessity is automatic**: if project config `ui_scope: required`, or the current change/version scope mentions UI work, or UI files exist (`.html/.css/.vue/.svelte`, UI paths, JSX/TSX with markup/classes), omitting `--ui` yields `pde_visual=incomplete` — not `not_applicable`. Backend-only projects can pass `--no-ui` or set `ui_scope: not_applicable`.
+- **Full visual acceptance loop**: run `devengine review --ui <target>` (PDE verdict `needs_visual_review` → `incomplete`), then supply evidence-backed visual findings with `--visual-findings <json>` (screenshots referenced from the PDE run) so PDE completes subjective criteria and returns `pass`; or `--import-pde-report <pde-report.json>` for an existing validated PDE report.
+- Evidence is bound to **code + requirements + quality-policy snapshots**; code, spec/scope or policy changes invalidate G5. G6 re-validates the release checklist (existence + sha256) and G5 at status time; waivers record applicable code/requirements scope and invalidate when either changes.
 - Unified check contract: every check is `pass | fail | incomplete | not_applicable | error`; overall status is `fail` if any fail, else `error`, else `incomplete` if any required check is incomplete/not_applicable, else `pass` (exit 0 only for `pass`). **PDE unavailable / unparseable output / verdict `fail`/`needs_work`/`needs_visual_review` / coverage below `quality.pde.min_coverage` (default 1.0) / tests not run / required tool missing or skipped / timeouts all prevent `pass`.**
 - Optional tools not installed are `not_applicable` and non-blocking; project config `quality.required_tools: [ruff, gitleaks]` makes them required (`incomplete` if absent/skipped). Required tests default on for standard/full/quick.
 - Records `status`, check details, blockers, incomplete reasons, code snapshot, and explicit independence (`independent_review_completed`).

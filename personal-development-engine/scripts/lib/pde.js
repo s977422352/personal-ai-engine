@@ -65,7 +65,7 @@ function doctor(opts = {}) {
 function status(cwd) { return callPde(['status', '--json'], { cwd }); }
 function parseTask(text, cwd) { return callPde(['parse', String(text), '--json'], { cwd }); }
 function search(query, extra = [], cwd) { return callPde(['search', String(query), ...extra, '--json'], { cwd }); }
-function review(target, extra = [], cwd) { return callPde(['review', String(target), '--json', ...extra], { cwd, timeout: 180000 }); }
+function review(target, extra = [], cwd, opts = {}) { return callPde(['review', String(target), ...extra, '--json'], { cwd, timeout: opts.timeout || 180000 }); }
 
 function designSpecPath(cwd) {
   const candidates = [];

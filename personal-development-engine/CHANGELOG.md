@@ -2,6 +2,22 @@
 
 All notable changes to Personal Development Engine (DevEngine). Format: Keep a Changelog; SemVer.
 
+## [1.1.1] - 2026-12-15
+
+### Fixed (second-round review closure, P0/P1)
+- **UI review necessity is derived, not assumed**: `quality.js` now evaluates `ui_scope` project config (`required` / `auto` / `not_applicable`), current change/version scope text (UI keywords), and detected UI source files (`.html/.css/.vue/.svelte`, UI paths or JSX/TSX/CSS-in-JS markers). Without `--ui`/`--import-pde-report`, a UI-required project gets `pde_visual=incomplete` instead of `not_applicable`; backend-only projects can use `--no-ui` or `ui_scope: not_applicable`.
+- **Complete PDE visual acceptance loop**: `devengine review --visual-findings <file.json>` forwards findings to PDE (evidence-backed subjective criteria complete coverage → PDE verdict `pass` → G5 pass). `--import-pde-report <report.json>` imports and strictly validates an existing PDE report. `pde.js` review passes CLI flags before `--json`.
+- **validateReviewEvidence hardened**: verifies report schema_version, check array/ids/required flags, recomputes overall status/passed/exit_code from checks (rejects forged status=pass), enforces current-policy required checks (tests, required tools, independence, UI review — re-evaluating UI necessity against current state), verifies check execution evidence (tests command/exit=0, builtin secret hits empty, pde verdict/coverage/target/gates), re-validates imported PDE report + screenshots, and re-checks code + requirements + policy snapshots + config_used.
+- **Triple evidence snapshots** (`snapshot.js` schema v2): each review stores `code` (git commit/branch + content fingerprint), `requirements` (OpenSpec specs/proposal, DESIGN.md, version scope, active/current change), and `policy` (normalized effective quality policy). Engine-owned dirs are excluded; custom report output inside the project is auto-excluded via `excluded_rel_paths`. Degradation is explicit: `max_files` truncation, large-file size+mtime hashing, unreadable-file fallback recorded in `code.degradation`. Requirements or policy drift invalidates G5.
+- **G6 revalidation at status check**: `gateStatus()` re-checks release checklist existence, content sha256 against approval record, checklist validity, G5 validity, and code/requirements snapshots; any drift marks G6 `invalidated` with reasons.
+- **Waiver scoping**: G5/G6 `waived` records now embed `applicable_code` and `applicable_requirements` snapshots plus `code_snapshot` / `requirements_snapshot`; code changes, spec/scope changes or version-scope edits invalidate the waiver (`invalidated`), never silently treated as passed.
+- `PDE report` staleness now compares report `reviewed_at` with latest project code mtime (75ms tolerance) and screenshot file existence/size.
+- Tests: stability suite extended 21 → 28 (P0-1g/1h/1i/1j, P1-4/5/6) covering UI necessity, visual-findings closure, PDE report import/tamper/staleness, evidence validation, triple snapshots/degradation, G6 revalidation, waiver scoping. All suites pass: stability 28/28, DevEngine acceptance 14/14, PDE acceptance 14/14.
+
+### Known limitations (v1.1.1)
+- UI necessity/spec scope detection is heuristic (keywords + file patterns) and intentionally conservative; explicit `ui_scope` config or `--no-ui` overrides it.
+- Existing v1.1.0 review reports lack requirements/policy snapshots and are rejected by the hardened G5 validator — re-run `devengine review` once.
+
 ## [1.1.0] - 2026-12-15
 
 ### Fixed (stability / round-1 architecture review)
@@ -16,7 +32,7 @@ All notable changes to Personal Development Engine (DevEngine). Format: Keep a C
 - **Cross-platform CI**: GitHub Actions matrix ubuntu/macos/windows × Node 22.20.0 with locked dependency install, Playwright Chromium headless shell, Chinese/space path checks, copy-mode sync/uninstall, all test suites; Windows `.cmd`/junction fallbacks in tests and tools.
 
 ### Added
-- `tests/stability-tests.js`: 20 negative/regression tests reproducing the architecture-review findings (0/20 pass before fixes → 20/20 after).
+- `tests/stability-tests.js`: negative/regression tests reproducing the architecture-review findings (0/20 before first-round fixes → 20/20 after; extended to 28 in v1.1.1).
 - `docs/ab-experiment.md` + `tests/ab-experiment/{tasks.json,run-session.js,evaluate.js}`: real A/B experiment framework for 3 product types with independent contexts, usage capture, functional checks, PDE review and blind human evaluation (runs pending model quota).
 - `docs/stability-review-report.md` with before/after comparison, fixes, verification evidence, remaining limits.
 - `docs/evidence/client-verification/README.md`: honest record of real client session attempts (ZCode loaded skills; Codex executable restored 0.177.4 but hit account usage limit; Claude Code initialized but gateway 503; others not installed).
@@ -33,6 +49,7 @@ All notable changes to Personal Development Engine (DevEngine). Format: Keep a C
 - CI error annotations (`::error`) in test runners; GitHub Actions matrix passes on Ubuntu, macOS, Windows (run 49514134785).
 
 ### Known limitations (v1.1.0)
+(CI run 49514134785 at a5418f6 passed Ubuntu/macOS/Windows; see v1.1.1 entry for subsequent closure fixes.)
 - Real cross-client conversational E2E still incomplete: Codex blocked by account usage limit, Claude Code blocked by third-party gateway 503, Cursor/OpenCode/Gemini/Copilot not installed as executables. Only ZCode session skill loading verified.
 - CI workflow verified on GitHub Actions: Ubuntu/macOS/Windows all pass (run 49514134785).
 - A/B experiment framework ready; real runs not executed (no model quota) → no performance/token conclusions claimed.

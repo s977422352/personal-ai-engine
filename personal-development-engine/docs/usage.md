@@ -5,7 +5,7 @@
 |---|---|---|
 | Node.js | DevEngine ≥18；OpenSpec CLI ≥22.20 | v22.20.0 ✅ |
 | Git | ≥2.0 | 2.50.1 ✅ |
-| PDE（可选但建议） | `~/personal-design-engine` v1.0.0 | 已安装 ✅ |
+| PDE（可选但建议） | `~/personal-design-engine` v1.1.0 | 已安装 ✅ |
 | 可选本地质量工具 | ruff / semgrep / gitleaks / trivy | 未安装（review 记为 gap） |
 | 客户端 | Claude Code / Codex / Cursor / OpenCode / Gemini / Copilot / ZCode | 已同步 claude-code/codex/cursor/opencode；ZCode 已实际加载 Skill |
 
@@ -84,9 +84,18 @@ devengine doctor | sync | validate-skill | update check|apply|list | rollback | 
 - 只有重大产品方向/范围变更/不可逆决策/生产发布/额外权限需要用户确认。
 
 ## 7. 质量审查解读
-`devengine review --run-tests --ui http://localhost:3000 --independent`
-输出 verdict：`pass`（证据齐全）｜`pass_with_gaps`（有未执行检查，如未装 ruff/semgrep/gitleaks/trivy 或未跑测试）｜`blocked`（测试失败/密钥/PDE 门禁触发/ruff 报错/critical）→ 非零退出码，不得宣布完成。
-报告保存 `.devengine/reviews/run-<ts>.json`；同时更新 `state.last_review` / `state.last_test`。
+```bash
+devengine review --run-tests --ui http://localhost:3000 [--visual-findings vf.json] [--import-pde-report pde-report.json] [--no-ui] --independent [--required-tools ruff,gitleaks] [--skip-tool semgrep]
+```
+统一检查契约：每项检查状态为 `pass | fail | incomplete | not_applicable | error`；总体 `status`：任一 fail → `fail`；否则任一 error → `error`；否则任一必需检查 incomplete/not_applicable → `incomplete`；全部必需检查 pass → `pass`（只有 `pass` 退出码为 0）。
+
+**UI 审查必需性（自动判断）**：未传 `--ui` 时，若项目配置 `ui_scope: required`、当前 change/版本范围文本含 UI 关键词、或仓库存在 UI 源文件（`.html/.css/.vue/.svelte`、UI 目录路径、含 JSX/TSX/class 标记的文件），则 `pde_visual=incomplete`，不再默认 `not_applicable`；仅后端项目可用 `--no-ui` 或 `ui_scope: not_applicable`。强制要求用 `--ui-scope required`。
+
+**完整视觉验收闭环**：先 `devengine review --run-tests --ui <target>`（PDE 通常返回 `needs_visual_review` → `incomplete`）；再把带真实截图路径的主观发现通过 `--visual-findings <json>` 传回（或 `--import-pde-report <pde-report.json>` 导入已有 PDE 报告并严格校验），PDE verdict 变为 `pass` → DevEngine `status=pass` → `devengine gate G5 passed`。无截图证据的视觉发现会被 PDE 拒绝。
+
+**以下情况不得判 pass**：PDE 不可用；PDE 输出不可解析；PDE verdict 为 `fail`/`needs_work`/`needs_visual_review`；覆盖率低于 `quality.pde.min_coverage`（默认 1.0）或 PDE 分数低于目标；必要测试未执行；已安装的必需工具被跳过；外部工具超时/报错/解析失败；内置密钥扫描命中；`.devengine/project.yaml` 损坏。未安装的可选工具记为 `not_applicable`（非阻塞）；在 `quality.required_tools` 声明后变为必需。
+
+**证据绑定与门禁**：报告保存 `.devengine/reviews/run-<ts>.json` 并更新 `state.last_review/last_test`；报告内嵌代码快照（git commit/分支/内容指纹）、需求快照（OpenSpec specs/proposal/DESIGN.md/版本范围/change）与质量策略快照。代码、需求范围或策略变化会让已通过的 G5 自动 `invalidated`。`gate G5 passed` 会用 `validateReviewEvidence` 重新校验 schema、必备检查、执行证据、策略一致性与聚合结果（不信任报告自称的 status=pass）。`gate G6 passed` 需发布清单且 G5 有效；`resume`/`gate` 每次重新验证发布清单存在性与 sha256。人工豁免 `gate G5 waived ...` 记录适用代码版本与需求范围，任一变化即失效。
 独立性：`--independent` 声明独立上下文审查；否则明确标记 `independent_review_completed: false`，不假装独立审查。
 
 ## 8. 常见问题

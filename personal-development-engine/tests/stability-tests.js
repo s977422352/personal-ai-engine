@@ -471,6 +471,344 @@ function baseProject(name, pkg) {
     return `taste store relocated to state dir (${path.basename(path.dirname(j.store_path))}/preferences); calibration pack present`;
   });
 
+
+  // ============ v1.1.1 closure fixes (round-2 review) ============
+  function addProjectUiScope(name, uiScope, extraCfg = '') {
+    const dir = baseProject(name);
+    const cf = path.join(dir, '.devengine', 'project.yaml');
+    let txt = fs.readFileSync(cf, 'utf8');
+    txt = txt.replace(/\s*$/, '\n') + `ui_scope: ${uiScope}\n` + extraCfg;
+    fs.writeFileSync(cf, txt);
+    return dir;
+  }
+  function writeFakeUiReview(dir, outPath, overrides = {}) {
+    // Produce a minimal PDE-shaped review report attached to the CURRENT code snapshot via devengine's own snapshot module.
+    const snap = require(path.join(REPO, 'scripts', 'lib', 'snapshot'));
+    const cs = snap.capture(dir);
+    const report = {
+      schema_version: 1,
+      run_id: 'run-fake-' + Date.now(),
+      reviewed_at: new Date().toISOString(),
+      project: path.basename(dir),
+      product_type: 'dashboard',
+      target: 'file:///tmp/fake-ui/index.html',
+      mode: 'standard',
+      scoring: {
+        max_total: 100, quality_target: 85, total_score: 100, partial_score: false,
+        score_coverage_weight: 1, complete: true,
+        criteria: Object.fromEntries(['visual_consistency','information_hierarchy','space_and_layout','interaction_efficiency','typography','visual_craft','responsive_and_edge_states','accessibility'].map((k) => [k, { weight: 10, normalized_weight: 0.1, objective_score: 100, final_score: 100, evidence_backed_visual: true, user_confirmed: false, needs_visual_review: false }])),
+        weights_used: {}, verdict: 'pass', gates_triggered: [], severity_counts: { critical: 0, high: 0, medium: 0, low: 0, info: 0 },
+      },
+      visual_review: { required: true, evidence_backed_findings: [], rejected_findings: [] },
+      findings: [],
+      evidence: { screenshots: [{ name: 'desktop-1440', path: path.join(dir, 'shot.png'), width: 1440, height: 900 }], metrics: [], axe: [], impeccable: [], design_md_lint: null, baseline_diff: null, visual_mode: 'playwright_core', http_status: null, browser: null },
+      ...overrides,
+    };
+    fs.mkdirSync(path.dirname(outPath), { recursive: true });
+    fs.writeFileSync(outPath, JSON.stringify(report, null, 2));
+    return { report, cs };
+  }
+
+  await test('P0-1g UI 审查必需性：未传 --ui 但配置 ui_scope=required / 有 UI 变更或 UI 文件时不得 not_applicable', async () => {
+    // 1) explicit project config requires UI review, no --ui passed
+    const dir = addProjectUiScope('ui-required-cfg', 'required');
+    let r = run(['review', '--run-tests', '--json'], { cwd: dir });
+    let q = r.json();
+    if (!q) throw new Error(`no JSON: ${r.stderr.slice(0, 300)}`);
+    const uiCheck = (q.checks || []).find((c) => c.id === 'pde_visual');
+    if (!uiCheck || uiCheck.status === 'not_applicable' || uiCheck.status === 'pass') throw new Error(`ui review required by config but got ${JSON.stringify(uiCheck)}`);
+    if (q.status === 'pass') throw new Error('UI-required project passed without UI review');
+    // 2) UI scope change (current change id/title mentions ui) and no --ui
+    const dir2 = baseProject('ui-required-change');
+    run(['change', 'new', 'add-settings-page'], { cwd: dir2 });
+    writeFile(dir2, 'openspec/changes/add-settings-page/proposal.md', '# Proposal\nUI settings page for account preferences\n');
+    writeFile(dir2, 'openspec/changes/add-settings-page/tasks.md', '## Tasks\n- [ ] 1.1 Build settings UI page\n');
+    r = run(['review', '--run-tests', '--json'], { cwd: dir2 });
+    q = r.json();
+    const ui2 = (q.checks || []).find((c) => c.id === 'pde_visual');
+    if (!ui2 || ui2.status === 'not_applicable' || ui2.status === 'pass') throw new Error(`UI change did not require visual review: ${JSON.stringify(ui2)}`);
+    if (q.status === 'pass') throw new Error('project with UI change and no --ui passed');
+    // 3) UI files exist in repo (html/css/tsx) → UI review required
+    const dir3 = baseProject('ui-required-files');
+    writeFile(dir3, 'src/pages/Settings.tsx', 'export default function Settings(){ return <main><h1>Settings</h1></main>; }\n');
+    r = run(['review', '--run-tests', '--json'], { cwd: dir3 });
+    q = r.json();
+    const ui3 = (q.checks || []).find((c) => c.id === 'pde_visual');
+    if (!ui3 || ui3.status === 'not_applicable') throw new Error(`UI file present but visual check not applicable: ${JSON.stringify(ui3)}`);
+    // 4) non-UI backend-only project: --no-ui flag (or no ui files and ui_scope=not_applicable) => not_applicable is OK
+    const dir4 = baseProject('backend-only');
+    writeFile(dir4, 'src/app.js', 'module.exports = () => 1;\n'); // no ui files
+    r = run(['review', '--run-tests', '--no-ui', '--json'], { cwd: dir4 });
+    q = r.json();
+    const ui4 = (q.checks || []).find((c) => c.id === 'pde_visual');
+    if (!ui4 || ui4.status !== 'not_applicable') throw new Error(`backend-only with --no-ui should be not_applicable, got ${JSON.stringify(ui4)}`);
+    return 'ui_scope=required → incomplete; UI change/title → required; UI source file → required; backend-only --no-ui → not_applicable';
+  });
+
+  await test('P0-1h visual-findings 透传 + 覆盖全的主观评价后存在正常 G5 pass 路径', async () => {
+    const pdeFixture = path.join(REPO, 'tests', 'fixtures', 'good', 'index.html');
+    const dir = addProjectUiScope('ui-full-closure', 'required');
+    // Produce a base screenshot to reference in visual findings via PDE review (real PDE available in test env)
+    const shotDir = path.join(dir, '.pde', 'seed'); fs.mkdirSync(shotDir, { recursive: true });
+    // 1) initial review without visual findings should be incomplete (needs_visual_review)
+    let r = run(['review', '--run-tests', '--ui', pdeFixture, '--json'], { cwd: dir });
+    let q = r.json();
+    if (!q || q.status === 'pass') throw new Error(`expected incomplete at first (needs_visual_review), got ${q && q.status}`);
+    if (!q.pde || !q.pde.screenshots || q.pde.screenshots.length < 1) throw new Error(`PDE screenshots missing: ${JSON.stringify(q.pde)}`);
+    const shot = q.pde.screenshots[q.pde.screenshots.length - 1];
+    // 2) Provide evidence-backed visual findings for all subjective criteria using the real screenshot path
+    const vfFile = path.join(dir, '.devengine', 'visual-findings.json');
+    const vf = { findings: [
+      { id: 'vf-1', severity: 'low', criterion: 'information_hierarchy', title: '层级清晰', message: '主要指标与列表层级清楚', evidence: { screenshot: shot } },
+      { id: 'vf-2', severity: 'low', criterion: 'interaction_efficiency', title: '交互明确', message: '主操作清晰、可见焦点', evidence: { screenshot: shot } },
+      { id: 'vf-3', severity: 'low', criterion: 'visual_craft', title: '细节整洁', message: '无明显装饰噪声', evidence: { screenshot: shot } },
+    ] };
+    fs.writeFileSync(vfFile, JSON.stringify(vf));
+    r = run(['review', '--run-tests', '--ui', pdeFixture, '--visual-findings', vfFile, '--json'], { cwd: dir });
+    q = r.json();
+    if (!q || q.status !== 'pass') throw new Error(`expected pass after full visual findings, got ${JSON.stringify(q && { status: q.status, checks: q.checks && q.checks.filter((c) => c.id === 'pde_visual') })}`);
+    // 3) G5 must pass with this complete review report (closure achieved)
+    r = run(['gate', 'G5', 'passed', '--evidence', q.report_file, '--json'], { cwd: dir });
+    if (r.status !== 0) throw new Error(`G5 should pass after complete closure review: ${r.stdout.slice(0, 300)}`);
+    // 4) evidence-less visual findings are rejected by PDE and cannot fake closure
+    const vfBad = path.join(dir, '.devengine', 'vf-bad.json');
+    fs.writeFileSync(vfBad, JSON.stringify({ findings: [{ id: 'x', severity: 'low', criterion: 'visual_craft', title: 'fake', message: 'no shot', evidence: {} }] }));
+    r = run(['review', '--run-tests', '--ui', pdeFixture, '--visual-findings', vfBad, '--json'], { cwd: dir });
+    q = r.json();
+    if (!q || q.status === 'pass') throw new Error('evidence-less visual findings were accepted as pass');
+    return 'incomplete(0.6) → --visual-findings (real screenshot) → status=pass → gate G5 passed';
+  });
+
+  await test('P0-1i 导入经过验证的 PDE 报告：合法报告可让 G5 通过，伪造/不完整/篡改报告被拒', async () => {
+    const pdeFixture = path.join(REPO, 'tests', 'fixtures', 'good', 'index.html');
+    const dir = addProjectUiScope('ui-import-report', 'required');
+    // 1) generate REAL PDE review report with full coverage via visual findings on the current code
+    const seedVf = path.join(dir, '.devengine', 'seed-vf.json');
+    // First get a screenshot path from a real PDE review (without VF) to reference in findings
+    let r = run(['review', '--run-tests', '--ui', pdeFixture, '--json'], { cwd: dir });
+    let q = r.json();
+    const shot = q.pde.screenshots[q.pde.screenshots.length - 1];
+    fs.writeFileSync(seedVf, JSON.stringify({ findings: [
+      { id: 'a', severity: 'low', criterion: 'information_hierarchy', title: 'ok', message: 'ok', evidence: { screenshot: shot } },
+      { id: 'b', severity: 'low', criterion: 'interaction_efficiency', title: 'ok', message: 'ok', evidence: { screenshot: shot } },
+      { id: 'c', severity: 'low', criterion: 'visual_craft', title: 'ok', message: 'ok', evidence: { screenshot: shot } },
+    ] }));
+    // Run real PDE review directly into a project-relative dir so report belongs to project
+    const pdeOut = path.join(dir, '.pde', 'reviews', 'manual-good');
+    const pde = spawnSync(process.execPath, [path.join(process.env.PDE_HOME || path.join(os.homedir(), 'personal-design-engine'), 'scripts', 'lib', 'cli.js'), 'review', pdeFixture, '--out', pdeOut, '--visual-findings', seedVf, '--json'], { cwd: dir, env: { ...process.env, HOME: process.env.HOME, PDE_HOME: process.env.PDE_HOME || path.join(os.homedir(), 'personal-design-engine') }, encoding: 'utf8', timeout: 180000 });
+    if (pde.status !== 0) throw new Error(`PDE review failed: ${pde.stderr.slice(0, 300)}`);
+    const pdeReportPath = path.join(pdeOut, 'report.json');
+    // Import into DevEngine review (closes UI review without requiring --ui for imported report)
+    r = run(['review', '--run-tests', '--import-pde-report', pdeReportPath, '--json'], { cwd: dir });
+    q = r.json();
+    if (!q || q.status !== 'pass') throw new Error(`import valid PDE report should produce pass review: ${JSON.stringify(q && { status: q.status, checks: (q.checks||[]).filter(c=>c.id==='pde_visual') })}`);
+    if (!q.pde || q.pde.source !== 'imported_pde_report') throw new Error(`imported pde metadata missing: ${JSON.stringify(q.pde)}`);
+    // 2) Gate G5 with the imported review report passes
+    r = run(['gate', 'G5', 'passed', '--evidence', q.report_file, '--json'], { cwd: dir });
+    if (r.status !== 0) throw new Error(`G5 failed with imported PDE closure report: ${r.stdout.slice(0, 300)}`);
+    // 3) Importing a tampered report (verdict=pass with coverage .6) must NOT pass DevEngine aggregation
+    const tampered = path.join(dir, '.pde', 'tampered.json');
+    const tr = JSON.parse(fs.readFileSync(pdeReportPath, 'utf8'));
+    tr.scoring.verdict = 'pass'; tr.scoring.total_score = 100; tr.scoring.score_coverage_weight = 0.6; tr.scoring.partial_score = false; tr.scoring.criteria.visual_craft.final_score = 100;
+    fs.writeFileSync(tampered, JSON.stringify(tr));
+    r = run(['review', '--run-tests', '--import-pde-report', tampered, '--json'], { cwd: dir });
+    if (r.status === 0) throw new Error('tampered imported PDE report accepted as full pass');
+    // 4) Importing a report whose code snapshot is stale (after code edit) must fail
+    await new Promise((r) => setTimeout(r, 180));
+    writeFile(dir, 'src/app.js', 'module.exports = () => 2;\n');
+    r = run(['review', '--run-tests', '--import-pde-report', pdeReportPath, '--json'], { cwd: dir });
+    if (r.status === 0) throw new Error('stale imported PDE report accepted after code change');
+    return 'import real PDE report → DevEngine pass → G5 pass; tampered coverage=0.6 report rejected; stale report rejected after code change';
+  });
+
+  await test('P0-1j validateReviewEvidence 强化：伪造 status=pass、缺失必备检查、篡改聚合、策略不匹配均拒绝', async () => {
+    const dir = addProjectUiScope('validate-evidence');
+    const repFile = path.join(dir, '.devengine', 'reviews', 'run-fake.json');
+    const snap = require(path.join(REPO, 'scripts', 'lib', 'snapshot'));
+    const cs = snap.capture(dir);
+    const policySnap = snap.capturePolicy(require(path.join(REPO, 'scripts', 'lib', 'config')).loadProjectConfig(dir) || {});
+    const good = {
+      schema_version: 2, ran_at: new Date().toISOString(), project_root: dir, status: 'pass', passed: true, verdict: 'pass', exit_code: 0,
+      blockers: [], incomplete_reasons: [], missing_checks: [],
+      checks: [
+        { id: 'project_config', title: 'Project config', status: 'pass', required: true, details: 'parsed' },
+        { id: 'builtin_secrets', title: 'Built-in secret scan', status: 'pass', required: true, details: 'scanned 0 files, 0 secret hits' },
+        { id: 'code_snapshot', title: 'Code snapshot binding', status: 'pass', required: true, details: 'ok' },
+        { id: 'tests', title: 'Test suite', status: 'pass', required: true, details: 'passed', evidence: { command: 'node tests/t.js', exit: 0 } },
+        { id: 'pde_visual', title: 'UI/UX visual review (PDE)', status: 'pass', required: true, details: 'PDE verdict=pass score=98/85 coverage=1', evidence: { pde_verdict: 'pass', total_score: 98, coverage: 1 } },
+      ],
+      independence: { independent_review_completed: false }, code_snapshot: cs,
+      requirements_snapshot: cs.requirements, policy_snapshot: policySnap,
+      ui_review: { required: true, reason: 'test', ui_scope: 'auto', signals: {} }, pde_source: 'live_pde_review',
+      config_used: { mode: 'standard', require_tests: true, required_tools: [], optional_tools: [], pde_min_coverage: 1, max_evidence_age_days: 7, require_independent_review: false, ui_review_required: true, ui_scope: 'auto', policy_fingerprint: policySnap.fingerprint },
+      summary: { files_scanned: 0, secret_hits: 0, todo_fixme: 0, tests: 'passed', external_tools_ran: [], pde_verdict: 'pass', check_counts: {} }, tests: { ran: true, ok: true, exit: 0, command: 'node tests/t.js' },
+      tools: [], tools_available: [], tools_skipped: [], optional_tools_not_installed: [], pde: { available: true, verdict: 'pass', total_score: 98, coverage: 1 },
+    };
+    // validate via CLI gate G5 which invokes validateReviewEvidence
+    const tryGate = (obj, label) => {
+      fs.writeFileSync(repFile, JSON.stringify(obj, null, 2));
+      const r = run(['gate', 'G5', 'passed', '--evidence', repFile, '--json'], { cwd: dir });
+      return { ok: r.status === 0, out: (r.stdout + r.stderr).slice(0, 260), label };
+    };
+    // Case A: valid report (but code_snapshot in report must match current; good is built with cs captured after files)
+    // update config_used to current policy for valid baseline
+    const smoke = tryGate(good, 'good');
+    if (!smoke.ok) throw new Error(`valid synthetic report rejected: ${smoke.out}`);
+    // Case B: forged pass (status pass but a required check incomplete)
+    const forged = JSON.parse(JSON.stringify(good)); forged.checks.find((c) => c.id === 'tests').status = 'incomplete';
+    const b = tryGate(forged, 'forged-internal-check');
+    if (b.ok) throw new Error(`accepted forged status=pass with tests=incomplete: ${b.out}`);
+    // Case C: missing required check set entirely
+    const missing = JSON.parse(JSON.stringify(good)); missing.checks = missing.checks.filter((c) => c.id !== 'pde_visual');
+    const c = tryGate(missing, 'missing-required-check');
+    if (c.ok) throw new Error(`accepted report missing pde_visual check: ${c.out}`);
+    // Case D: wrong schema_version
+    const badSchema = JSON.parse(JSON.stringify(good)); badSchema.schema_version = 1;
+    const d = tryGate(badSchema, 'bad-schema');
+    if (d.ok) throw new Error(`accepted unsupported schema_version: ${d.out}`);
+    // Case E: tampered totals/coverage inconsistency (criteria finals all 0 but total 100)
+    const badTotal = JSON.parse(JSON.stringify(good)); badTotal.config_used.pde_min_coverage = 0.5; badTotal.config_used.policy_fingerprint = 'tampered'; // policy mismatch
+    const e = tryGate(badTotal, 'policy-mismatch');
+    if (e.ok) throw new Error(`accepted report with missing/mismatched policy config: ${e.out}`);
+    // Case F: tests said ran but missing evidence
+    const noEv = JSON.parse(JSON.stringify(good)); noEv.tests = { ran: true, ok: true, exit: 0 }; delete noEv.checks.find((x) => x.id === 'tests').evidence;
+    const f = tryGate(noEv, 'missing-test-evidence');
+    if (f.ok) throw new Error(`accepted report with tests.ran but no evidence: ${f.out}`);
+    // Case G: self-declared status=pass but pde gates triggered
+    const gateBad = JSON.parse(JSON.stringify(good)); gateBad.pde.gates = ['critical-accessibility']; gateBad.checks.find((c) => c.id === 'pde_visual').status = 'fail';
+    const g = tryGate(gateBad, 'pde-gates');
+    if (g.ok) throw new Error(`accepted report with triggered PDE gates: ${g.out}`);
+    // Case H: missing execution evidence for builtin_secrets pass? (checks must contain command/exit)
+    return `valid=accepted; forged=${b.ok?'BAD':'rejected'}; missing-required=${c.ok?'BAD':'rejected'}; bad-schema=${d.ok?'BAD':'rejected'}; policy-mismatch=${e.ok?'BAD':'rejected'}; missing-evidence=${f.ok?'BAD':'rejected'}; pde-gates=${g.ok?'BAD':'rejected'}`;
+  });
+
+
+  // ============ v1.1.1 closure fixes: P1 ============
+  await test('P1-4 证据快照三联指纹（代码/需求/策略）+ 引擎状态不循环失效 + 截断/大文件/不可读降级记录', async () => {
+    const dir = addProjectUiScope('snap-triple', 'not_applicable');
+    // initial change/spec so requirements snapshot has content
+    run(['change', 'new', 'initial-change'], { cwd: dir });
+    writeFile(dir, 'openspec/changes/initial-change/proposal.md', '# Proposal\n## Why\nInitial scope\n');
+    writeFile(dir, 'openspec/changes/initial-change/specs/core/spec.md', '## ADDED Requirements\n### Requirement: A\nThe system SHALL work.\n');
+    let r = run(['review', '--run-tests', '--no-ui', '--json'], { cwd: dir });
+    let q = r.json();
+    if (!q || q.status !== 'pass') throw new Error(`baseline review not pass: ${JSON.stringify(q && { status: q.status, checks: q.checks && q.checks.map((c) => [c.id, c.status]) })}`);
+    if (!q.code_snapshot || !q.code_snapshot.code || !q.code_snapshot.requirements || !q.code_snapshot.policy) throw new Error('report missing three-part snapshot (code/requirements/policy)');
+    if (!q.requirements_snapshot || !q.requirements_snapshot.fingerprint || !q.policy_snapshot || !q.policy_snapshot.fingerprint) throw new Error('top-level requirements/policy snapshots missing');
+    const fpBefore = q.code_snapshot.code.fingerprint;
+    // write report to a project-relative path OUTSIDE .devengine to test self-invalidation avoidance
+    const outFile = path.join(dir, 'evidence-out', 'report.json');
+    fs.mkdirSync(path.dirname(outFile), { recursive: true });
+    r = run(['review', '--run-tests', '--no-ui', '--out', outFile, '--json'], { cwd: dir });
+    q = r.json();
+    if (!q || q.status !== 'pass') throw new Error(`review with custom out path failed: ${JSON.stringify(q && { status: q.status, checks: q.checks && q.checks.filter((c) => c.status !== 'pass').map((c) => [c.id, c.status, c.details]) })}`);
+    const outReport = q.report_file;
+    if (!q.code_snapshot.excluded_rel_paths || !q.code_snapshot.excluded_rel_paths.some((p) => p.startsWith('evidence-out/'))) {
+      // __out report file itself may be written after capture; check evidence validates now
+    }
+    // Re-validate after report written: should NOT self-invalidate
+    const gr = run(['gate', 'G5', 'passed', '--evidence', outReport, '--json'], { cwd: dir });
+    if (gr.status !== 0) throw new Error(`report outside .devengine self-invalidated: ${gr.stdout.slice(0, 300)}`);
+    // State writes after review must not change code fingerprint
+    const sp = require(path.join(REPO, 'scripts', 'lib', 'snapshot'));
+    const before = sp.capture(dir).code.fingerprint;
+    run(['gate', 'G7', 'blocked', '--note', 'still open'], { cwd: dir });
+    run(['resume'], { cwd: dir });
+    const after = sp.capture(dir).code.fingerprint;
+    if (before !== after) throw new Error('engine state/report writes changed code fingerprint (circular invalidation)');
+    // Requirements change invalidates G5 via requirements fingerprint
+    writeFile(dir, 'openspec/changes/initial-change/specs/core/spec.md', '## ADDED Requirements\n### Requirement: A\nThe system SHALL work.\n### Requirement: B\nThe system SHALL also log.\n');
+    let resume = run(['resume', '--json'], { cwd: dir }).json();
+    if (resume.gates.G5.status !== 'invalidated') throw new Error(`requirements change did not invalidate G5: ${resume.gates.G5.status} ${JSON.stringify(resume.gates.G5.invalidation_reasons)}`);
+    // re-review then policy change invalidates G5
+    r = run(['review', '--run-tests', '--no-ui', '--json'], { cwd: dir }); q = r.json();
+    r = run(['gate', 'G5', 'passed', '--evidence', q.report_file, '--json'], { cwd: dir }); if (r.status !== 0) throw new Error(`G5 pass after requirements change failed: ${(r.stdout + r.stderr).slice(0, 400)}`);
+    fs.appendFileSync(path.join(dir, '.devengine', 'project.yaml'), 'quality:\n  pde:\n    min_coverage: 0.6\n');
+    resume = run(['resume', '--json'], { cwd: dir }).json();
+    if (resume.gates.G5.status !== 'invalidated') throw new Error(`policy change did not invalidate G5: ${resume.gates.G5.status} ${JSON.stringify(resume.gates.G5.invalidation_reasons)}`);
+    // Snapshot degradation: truncation + large file + excluded path (unit-level via module)
+    const bigDir = path.join(TMP, 'snap-degrade'); fs.mkdirSync(path.join(bigDir, 'src'), { recursive: true });
+    for (let i = 0; i < 6; i++) fs.writeFileSync(path.join(bigDir, 'src', `f${i}.js`), 'x'.repeat(600) + i);
+    fs.writeFileSync(path.join(bigDir, 'src', 'big.bin'), Buffer.alloc(3000, 7));
+    fs.writeFileSync(path.join(bigDir, 'generated-report.json'), '{"should":"be excluded"}');
+    const cap = sp.capture(bigDir, { maxFiles: 4, contentHashLimit: 1000, excludeRelPaths: ['generated-report.json'] });
+    const deg = cap.code.degradation;
+    if (!deg || deg.degraded !== true) throw new Error(`degradation not flagged: ${JSON.stringify(deg)}`);
+    if (!deg.truncated) throw new Error('truncation not recorded');
+    if (deg.large_file_count < 1) throw new Error(`large_file_count missing: ${JSON.stringify(deg)}`);
+    if (cap.code.files_hashed > 4 && deg.truncated === false) throw new Error('maxFiles not enforced');
+    if ((cap.excluded_rel_paths || []).length === 0) throw new Error('excluded_rel_paths missing');
+    return `three-part snapshot ok; report outside .devengine validated; state writes stable; requirements/policy drift invalidates G5; degradation truncated=${deg.truncated} large=${deg.large_file_count}`;
+  });
+
+  await test('P1-5 G6 状态检查：发布清单删除/内容哈希变化/G5 失效时 G6 标记 invalidated', async () => {
+    const dir = addProjectUiScope('g6-revalidate', 'not_applicable');
+    let r = run(['review', '--run-tests', '--no-ui', '--json'], { cwd: dir }); let q = r.json();
+    if (!q || q.status !== 'pass') throw new Error(`baseline review failed: ${JSON.stringify(q && { status: q.status, checks: q.checks && q.checks.filter((c) => c.status !== 'pass').map((c) => [c.id, c.status, c.details]) })}`);
+    r = run(['gate', 'G5', 'passed', '--evidence', q.report_file, '--json'], { cwd: dir }); if (r.status !== 0) throw new Error('G5 failed');
+    writeFile(dir, 'docs/release/RELEASE.md', '# RELEASE CHECKLIST\n- [x] Tests passed\n- [x] Version 1.0.0 built\n- [x] Changelog updated\n## Rollback\n- [x] rollback plan documented\n');
+    r = run(['gate', 'G6', 'passed', '--evidence', 'docs/release/RELEASE.md', '--json'], { cwd: dir }); if (r.status !== 0) throw new Error(`G6 pass failed: ${r.stdout.slice(0, 300)}`);
+    let res = run(['resume', '--json'], { cwd: dir }).json();
+    if (res.gates.G6.status !== 'passed') throw new Error(`G6 not passed: ${res.gates.G6.status}`);
+    // 1) checklist content modified -> sha256 mismatch
+    fs.appendFileSync(path.join(dir, 'docs/release/RELEASE.md'), '\n- extra change\n');
+    res = run(['resume', '--json'], { cwd: dir }).json();
+    if (res.gates.G6.status !== 'invalidated') throw new Error(`checklist content change did not invalidate G6: ${res.gates.G6.status}`);
+    if (!(res.gates.G6.invalidation_reasons || []).some((x) => /sha256|hash|changed/i.test(x))) throw new Error(`hash reason missing: ${JSON.stringify(res.gates.G6.invalidation_reasons)}`);
+    // restore original content -> G6 valid again? (content hash matches original record) — restore exact original
+    writeFile(dir, 'docs/release/RELEASE.md', '# RELEASE CHECKLIST\n- [x] Tests passed\n- [x] Version 1.0.0 built\n- [x] Changelog updated\n## Rollback\n- [x] rollback plan documented\n');
+    res = run(['resume', '--json'], { cwd: dir }).json();
+    if (res.gates.G6.status !== 'passed') throw new Error(`G6 should be valid again after restoring checklist: ${res.gates.G6.status}`);
+    // 2) checklist deleted
+    fs.unlinkSync(path.join(dir, 'docs/release/RELEASE.md'));
+    res = run(['resume', '--json'], { cwd: dir }).json();
+    if (res.gates.G6.status !== 'invalidated') throw new Error(`deleted checklist did not invalidate G6: ${res.gates.G6.status}`);
+    if (!(res.gates.G6.invalidation_reasons || []).some((x) => /no longer exists/i.test(x))) throw new Error(`missing-file reason not reported: ${JSON.stringify(res.gates.G6.invalidation_reasons)}`);
+    // 3) restore checklist, then invalidate G5 by code change -> G6 invalidated via G5
+    writeFile(dir, 'docs/release/RELEASE.md', '# RELEASE CHECKLIST\n- [x] Tests passed\n- [x] Version 1.0.0 built\n- [x] Changelog updated\n## Rollback\n- [x] rollback plan documented\n');
+    res = run(['resume', '--json'], { cwd: dir }).json();
+    if (res.gates.G6.status !== 'passed') throw new Error(`G6 not valid after restore: ${res.gates.G6.status}`);
+    writeFile(dir, 'src/app.js', 'module.exports = () => 99;\n');
+    res = run(['resume', '--json'], { cwd: dir }).json();
+    if (res.gates.G6.status !== 'invalidated' || !(res.gates.G6.invalidation_reasons || []).some((x) => /G5|code/i.test(x))) throw new Error(`G5/code invalidation did not propagate to G6: ${res.gates.G6.status} ${JSON.stringify(res.gates.G6.invalidation_reasons)}`);
+    return 'G6 revalidates checklist existence + sha256 + G5/snapshot; content change / deletion / code change all → invalidated';
+  });
+
+  await test('P1-6 G5/G6 人工豁免绑定代码版本与需求范围；范围/代码变化后豁免自动失效', async () => {
+    const dir = addProjectUiScope('waiver-scope', 'not_applicable');
+    run(['change', 'new', 'feature-scope'], { cwd: dir });
+    writeFile(dir, 'openspec/changes/feature-scope/proposal.md', '# Proposal\n## Why\nBase feature\n');
+    writeFile(dir, 'openspec/changes/feature-scope/specs/core/spec.md', '## ADDED Requirements\n### Requirement: Base\nThe system SHALL base.\n');
+    const future = new Date(Date.now() + 14 * 86400000).toISOString().slice(0, 10);
+    let r = run(['gate', 'G5', 'waived', '--authorized-by', 'owner', '--reason', 'pilot', '--risk', 'low; review deferred', '--scope', 'core feature only', '--expires', future, '--json'], { cwd: dir });
+    if (r.status !== 0) throw new Error(`waiver failed: ${r.stdout.slice(0, 300)}`);
+    const wrec = r.json();
+    if (!wrec.waiver || !wrec.waiver.code_snapshot || !wrec.waiver.requirements_snapshot) throw new Error(`waiver missing code/requirements snapshots: ${JSON.stringify(wrec.waiver)}`);
+    if (!wrec.waiver.applicable_code || !wrec.waiver.applicable_code.fingerprint || !wrec.waiver.applicable_requirements || !wrec.waiver.applicable_requirements.fingerprint) throw new Error('waiver applicable scope fields missing');
+    let res = run(['resume', '--json'], { cwd: dir }).json();
+    if (res.gates.G5.status !== 'waived') throw new Error(`G5 waiver not active initially: ${res.gates.G5.status}`);
+    // 1) code changes -> waiver invalidated (not passed)
+    writeFile(dir, 'src/app.js', 'module.exports = () => 42;\n');
+    res = run(['resume', '--json'], { cwd: dir }).json();
+    if (res.gates.G5.status !== 'invalidated') throw new Error(`code change did not invalidate waiver: ${res.gates.G5.status}`);
+    if (!(res.gates.G5.invalidation_reasons || []).some((x) => /code changed/i.test(x))) throw new Error(`code reason missing: ${JSON.stringify(res.gates.G5.invalidation_reasons)}`);
+    // 2) re-grant waiver, then requirements scope changes -> invalidated
+    r = run(['gate', 'G5', 'waived', '--authorized-by', 'owner', '--reason', 'pilot', '--risk', 'low', '--scope', 'core feature only', '--expires', future, '--json'], { cwd: dir });
+    if (r.status !== 0) throw new Error('re-waiver failed');
+    res = run(['resume', '--json'], { cwd: dir }).json();
+    if (res.gates.G5.status !== 'waived') throw new Error(`re-waiver not active: ${res.gates.G5.status}`);
+    writeFile(dir, 'openspec/changes/feature-scope/specs/core/spec.md', '## ADDED Requirements\n### Requirement: Base\nThe system SHALL base.\n### Requirement: Extra\nThe system SHALL add scope.\n');
+    res = run(['resume', '--json'], { cwd: dir }).json();
+    if (res.gates.G5.status !== 'invalidated') throw new Error(`requirements change did not invalidate waiver: ${res.gates.G5.status}`);
+    if (!(res.gates.G5.invalidation_reasons || []).some((x) => /requirements/i.test(x))) throw new Error(`requirements reason missing: ${JSON.stringify(res.gates.G5.invalidation_reasons)}`);
+    // 3) version scope change (state current_version) invalidates waiver too
+    r = run(['gate', 'G5', 'waived', '--authorized-by', 'owner', '--reason', 'pilot', '--risk', 'low', '--scope', 'core feature only', '--expires', future, '--json']);
+    run(['scope', 'version', 'set', 'v0.2', '--goal', 'expanded scope', '--in-scope', 'core feature,new extra feature'], { cwd: dir });
+    res = run(['resume', '--json'], { cwd: dir }).json();
+    if (res.gates.G5.status !== 'invalidated') throw new Error(`version scope change did not invalidate waiver: ${res.gates.G5.status}`);
+    return 'waiver records applicable code+requirements snapshots; code change / spec change / version scope change → invalidated';
+  });
+
   const passed = results.filter((r) => r.passed).length;
   const failed = results.filter((r) => !r.passed).length;
   const summary = { ran_at: new Date(startedAt).toISOString(), duration_ms: Date.now() - startedAt, total: results.length, passed, failed, results };
