@@ -86,8 +86,8 @@ DESIGN.md                   # 项目设计规范（已存在则不覆盖）
 - 项目级：`.claude/skills` 可用但无需；`.claude/CLAUDE.md` 可引用 `DESIGN.md`。
 
 ### OpenAI Codex CLI / App
-- 用户级 Skill：`~/.agents/skills/personal-design-engine`（已符号链接）。
-- 全局规则：`~/.codex/AGENTS.md` 托管区块。
+- 用户级 Skill：`~/.agents/skills/personal-design-engine`；全局规则：`~/.codex/AGENTS.md` 托管区块。
+- **本机默认停用**：`config/local.yaml` 的 `adapters: { disabled: [codex] }`。停用后 `pde sync` 会跳过 Codex 并清理已写入的链接/区块，不会向 Codex 注入。
 - Codex 初始 Skill 列表在部分版本可能只显示名称/位置；使用 `/skills` 或 `$personal-design-engine` 可显式调用。若模型未自动触发，提需求时加一句“使用 personal-design-engine Skill”。
 
 ### Cursor
@@ -96,14 +96,15 @@ DESIGN.md                   # 项目设计规范（已存在则不覆盖）
 - 项目级：提交 `AGENTS.md`（含 `adapters/generic/project-AGENTS.snippet.md`）与 `DESIGN.md`。
 
 ### OpenCode
-- 与 Codex 共享 `~/.agents/skills`；全局规则在 `~/.config/opencode/AGENTS.md` 的 PDE 托管区块（已写入）。
+- 用户 Skill：`~/.config/opencode/skills/personal-design-engine`（独立目录，不再写入共享的 `~/.agents/skills`）；全局规则在 `~/.config/opencode/AGENTS.md` 的 PDE 托管区块。
 
 ### Gemini CLI / GitHub Copilot（本机未安装）
 - Gemini：`pde sync --adapter gemini` 会创建 `~/.gemini/skills/…` 与 `~/.gemini/GEMINI.md` 托管区块。
 - Copilot：个人 Skill 目录 `~/.copilot/skills`；全局自定义指令没有统一文件，可在设置中粘贴通用区块；仓库用 `.github/copilot-instructions.md` + `AGENTS.md`。
 
 ### ZCode / 其他兼容 Agent Skills 客户端
-- 通过 `~/.agents/skills/personal-design-engine` 已可发现（本会话已验证加载）。
+- ZCode 用户 Skill：`~/.zcode/skills/personal-design-engine`（已注册并由本会话加载）。
+- 其他兼容客户端可通过 `~/.agents/skills`（未停用对应适配器时）或 `adapters/generic` 接入。
 
 ## 7. 接入后的验证清单
 

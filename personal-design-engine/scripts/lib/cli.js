@@ -25,7 +25,7 @@ function cmdHelp() {
     '  doctor              检查引擎健康度、依赖、Agent 适配器与浏览器能力',
     '  status [dir]        显示全局引擎状态与当前项目状态',
     '  list [knowledge|refs|skills|workflows|preferences|adapters]  列出资产',
-    '  sync                将 Skill 同步到已安装/已注册 Agent 的全局发现路径',
+    '  sync                将 Skill 同步到已安装/已注册 Agent 的全局发现路径（config/local.yaml adapters.disabled 可机器级停用）',
     '  parse               解析需求并给出工作流模式/产品类型/阈值建议',
     '  search <query>      检索本地设计知识（UI UX Pro Max / 参考规范 / 本地知识库）',
     '  review [target]     对 URL/HTML 文件执行截图、axe、Impeccable、DESIGN.md 校验并输出评分报告',
@@ -182,12 +182,13 @@ function checksResult() {
   // 8 agent adapters
   const adapterList = adapters.listAdapterDefinitions().map((a) => {
     const det = adapters.detectInstalled(a);
+    const disabled = adapters.isAdapterDisabled(a._id);
     const target = adapters.skillTargetDir(a);
     let link = 'absent';
     try { const st = fs.lstatSync(target); link = st.isSymbolicLink() ? 'symlink' : 'dir'; } catch { link = 'absent'; }
     let valid = false;
     try { valid = fs.existsSync(path.join(target, 'SKILL.md')); } catch { valid = false; }
-    return { id: a._id, name: a.name, detected: det.detected, discovered: det.detected, link, skill_registered: valid, evidence: det.evidence, note: a.note || '' };
+    return { id: a._id, name: a.name, detected: det.detected, discovered: det.detected, link, skill_registered: valid && !disabled, disabled, evidence: det.evidence, note: a.note || '' };
   });
   return { checks, adapters: adapterList, capabilities: caps };
 }
@@ -208,8 +209,9 @@ function cmdDoctor(opts) {
   u.print('');
   u.print(u.paint('bold', 'Agent 适配器状态：'));
   for (const a of res.adapters) {
-    const tag = a.detected ? u.paint('green', 'detected') : u.paint('dim', 'not installed');
-    u.print(`  - ${a.id}: ${tag} · skill=${a.skill_registered ? a.link : '未注册'}${a.note ? ` (${a.note})` : ''}`);
+    const tag = a.disabled ? u.paint('dim', 'disabled') : (a.detected ? u.paint('green', 'detected') : u.paint('dim', 'not installed'));
+    const skillText = a.disabled ? '已停用（config/local.yaml adapters.disabled）' : (a.skill_registered ? a.link : '未注册');
+    u.print(`  - ${a.id}: ${tag} · skill=${skillText}${a.note ? ` (${a.note})` : ''}`);
   }
   u.print('');
   u.print(failing.length ? u.paint('red', `${failing.length} 项失败`) : u.paint('green', '核心检查全部通过（警告项为可选/降级能力）'));
@@ -233,9 +235,10 @@ function cmdStatus(opts) {
     preferences: (cfg.loadTasteStore().preferences || []).length,
     adapters: adapters.listAdapterDefinitions().map((a) => {
       const det = adapters.detectInstalled(a);
+      const disabled = adapters.isAdapterDisabled(a._id);
       const target = adapters.skillTargetDir(a);
       let installed = false; try { installed = fs.existsSync(path.join(target, 'SKILL.md')); } catch { /* ignore */ }
-      return { id: a._id, detected: det.detected, skill_registered: installed, target };
+      return { id: a._id, detected: det.detected, disabled, skill_registered: installed && !disabled, target };
     }),
   };
   if (opts.flags.json) { process.stdout.write(JSON.stringify(data, null, 2) + '\n'); return; }
@@ -260,10 +263,10 @@ function cmdList(opts) {
     const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).forEach((e) => { const p = path.join(d, e.name); if (e.isDirectory()) walk(p); else items.push(path.relative(u.pdeHome(), p)); });
     walk(root);
   } else if (what === 'refs') items = knowledge.listDesignReferences();
-  else if (what === 'skills') items = adapters.listAdapterDefinitions().map((a) => ({ id: a._id, target: adapters.skillTargetDir(a), detected: adapters.detectInstalled(a).detected }));
+  else if (what === 'skills') items = adapters.listAdapterDefinitions().map((a) => ({ id: a._id, target: adapters.skillTargetDir(a), detected: adapters.detectInstalled(a).detected, disabled: adapters.isAdapterDisabled(a._id) }));
   else if (what === 'workflows') items = fs.readdirSync(path.join(u.pdeHome(), 'workflows')).filter((f) => f.endsWith('.md')).map((f) => f.replace(/\.md$/, ''));
   else if (what === 'preferences') items = cfg.loadTasteStore().preferences || [];
-  else if (what === 'adapters') items = adapters.listAdapterDefinitions().map((a) => ({ id: a._id, name: a.name, target: a.skill_target, instructions: a.global_instructions || null, detected: adapters.detectInstalled(a).detected }));
+  else if (what === 'adapters') items = adapters.listAdapterDefinitions().map((a) => ({ id: a._id, name: a.name, target: a.skill_target, instructions: a.global_instructions || null, detected: adapters.detectInstalled(a).detected, disabled: adapters.isAdapterDisabled(a._id) }));
   else if (what === 'templates') items = fs.readdirSync(path.join(u.pdeHome(), 'templates'));
   else if (what === 'overview') items = { knowledge: 'knowledge', refs: 'references (134)', skills: 'agent adapters', workflows: 'workflows', preferences: 'personal taste', adapters: 'adapters', templates: 'templates' };
   if (opts.flags.json) { process.stdout.write(JSON.stringify({ ok: true, type: what, items }, null, 2) + '\n'); return; }
@@ -382,6 +385,24 @@ function cmdSync(opts) {
   let defs = adapters.listAdapterDefinitions().filter((a) => !filter || filter.includes(a._id));
   const actions = [];
   for (const a of defs) {
+    if (adapters.isAdapterDisabled(a._id)) {
+      // Machine-local opt-out: actively clean any previously managed registration for this adapter,
+      // then report as skipped so later syncs never write back into a disabled client.
+      const cleaned = { skill: adapters.uninstallSkillTarget(a, state), instruction_cleaned: false };
+      const gi = adapters.globalInstructionsPath(a);
+      if (gi && fs.existsSync(gi)) {
+        const existing = u.readText(gi, '');
+        const next = adapters.removeManagedBlock(existing);
+        if (next !== existing) {
+          const backup = adapters.backupFile(gi, 'instructions');
+          if (next.trim()) u.atomicWrite(gi, next); else u.removePath(gi);
+          cleaned.instruction_cleaned = true; cleaned.backup = backup;
+        }
+      }
+      delete state.adapter_targets[a._id]; delete state.instruction_files[a._id];
+      actions.push({ adapter: a._id, skipped: true, reason: 'disabled by config/local.yaml adapters.disabled', disabled: true, cleaned });
+      continue;
+    }
     const det = adapters.detectInstalled(a);
     const isLibraryAdapter = a._id === 'generic';
     if (!det.detected && !includeUndetected) {
@@ -415,6 +436,13 @@ function cmdSync(opts) {
   cfg.saveAdapterState(state);
   if (opts.flags.json) { process.stdout.write(JSON.stringify({ ok: true, actions }, null, 2) + '\n'); return; }
   for (const act of actions) {
+    if (act.disabled) {
+      const cleaned = [];
+      if (act.cleaned && act.cleaned.skill && act.cleaned.skill.removed) cleaned.push('skill');
+      if (act.cleaned && act.cleaned.instruction_cleaned) cleaned.push('managed block');
+      u.print(`- ${act.adapter}: 跳过（${act.reason}）${cleaned.length ? `，已清理 ${cleaned.join(' + ')}` : ''}`);
+      continue;
+    }
     if (act.skipped && !act.instruction) { u.print(`- ${act.adapter}: 跳过（${act.reason}）`); continue; }
     if (act.skill && act.skill.method === 'skipped') u.warn(`${act.adapter}: skill 未安装（${act.reason}）——未覆盖已有目录`);
     else u.ok(`${act.adapter}: skill → ${act.skill.target} [${act.skill.method}${act.skill.changed ? ', updated' : ', unchanged'}]`);
@@ -736,7 +764,7 @@ function cmdMcp(opts) {
       let configured = false;
       if (a.mcp.format === 'toml') configured = /PDE:BEGIN mcp pde-playwright/.test(u.readText(file, ''));
       else { const d = u.readJson(file, null); configured = !!(d && d.mcpServers && d.mcpServers['pde-playwright']); }
-      return { adapter: a._id, path: file, format: a.mcp.format, configured };
+      return { adapter: a._id, path: file, format: a.mcp.format, configured, disabled: adapters.isAdapterDisabled(a._id) };
     });
     if (opts.flags.json) { process.stdout.write(JSON.stringify({ ok: true, optional: true, note: 'Playwright MCP 是可选增强；PDE 默认使用本地 playwright-core + Chrome，不需要 MCP。', servers: list }, null, 2) + '\n'); return; }
     u.print('Playwright MCP 为可选增强（默认不安装；PDE 截图不依赖 MCP）。');
@@ -749,6 +777,7 @@ function cmdMcp(opts) {
     const acts = [];
     for (const a of adapters.listAdapterDefinitions()) {
       if (!a.mcp) continue;
+      if (adapters.isAdapterDisabled(a._id)) { acts.push({ adapter: a._id, skipped: 'disabled by config/local.yaml adapters.disabled', disabled: true }); continue; }
       if (opts.flags.adapter && !String(opts.flags.adapter).split(',').includes(a._id)) continue;
       const det = adapters.detectInstalled(a);
       if (!det.detected && !opts.flags.all) { acts.push({ adapter: a._id, skipped: 'not detected' }); continue; }

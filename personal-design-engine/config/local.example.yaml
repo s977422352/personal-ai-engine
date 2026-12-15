@@ -13,3 +13,5 @@
 #     - { name: "desktop-1440", width: 1440, height: 900 }
 # degradation:
 #   offline_core: true
+# adapters:
+#   disabled: [codex]     # machine-local opt-out; sync skips and cleans these adapters

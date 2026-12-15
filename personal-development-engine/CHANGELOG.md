@@ -2,6 +2,14 @@
 
 All notable changes to Personal Development Engine (DevEngine). Format: Keep a Changelog; SemVer.
 
+## [1.1.2] - 2026-12-15
+
+### Added / Fixed (machine-local adapter control)
+- **Machine-local adapter opt-out**: `config/local.yaml` → `adapters.disabled: [codex]` (example added). `devengine sync` skips disabled adapters and cleans any previously managed `DEVENGINE` block and Skill link owned by DevEngine; `devengine doctor/status` report `disabled`.
+- **Per-client skill targets**: OpenCode now installs to `~/.config/opencode/skills/personal-development-engine` (no longer shared `~/.agents/skills`); new `zcode` adapter installs to `~/.zcode/skills/personal-development-engine`. This keeps a disabled client's discovery paths untouched.
+- **Symlink cleanup normalization**: `sameLinkTarget()` compares `realpathSync` targets so macOS `/var` ↔ `/private/var` path aliases no longer prevent removing our own links during cleanup/uninstall.
+- Tests: stability suite extended 28 → 29 (`P2-11` adapters.disabled: Codex skipped + cleaned, Claude/ZCode/OpenCode own dirs, doctor reports disabled); copy-mode test updated for independent targets; machine-local `config/local.yaml` excluded from test repo copies. Suites: stability 29/29, DevEngine acceptance 14/14.
+
 ## [1.1.1] - 2026-12-15
 
 ### Fixed (second-round review closure, P0/P1)

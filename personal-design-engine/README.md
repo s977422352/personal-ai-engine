@@ -61,11 +61,12 @@ export PATH="$PDE_HOME/bin:$PATH"
 | Agent 客户端 | Skill 全局目录 | 全局指令文件（托管区块） | 本机状态 |
 |---|---|---|---|
 | Claude Code | `~/.claude/skills/personal-design-engine` (`~/.claude/skills` 原生支持符号链接) | `~/.claude/CLAUDE.md` | 已安装 2.1.220，已注册并发现 |
-| OpenAI Codex CLI / App | `~/.agents/skills/personal-design-engine` | `~/.codex/AGENTS.md` | 适配器已注册；本机 npm 包缺原生依赖，运行调用待验证 |
+| OpenAI Codex CLI / App | `~/.agents/skills/personal-design-engine`（未启用时为 `adapters.disabled`） | `~/.codex/AGENTS.md` | **本机已停用**：`config/local.yaml` 中 `adapters.disabled: [codex]`；`pde sync` 跳过并清理，不再写入 Codex |
 | Gemini CLI | `~/.gemini/skills/personal-design-engine`（`~/.agents/skills` 为官方别名） | `~/.gemini/GEMINI.md` | 未安装客户端，适配器定义就绪 |
-| OpenCode | `~/.agents/skills/personal-design-engine`（共享同一符号链接） | `~/.config/opencode/AGENTS.md` | 仅检测到桌面/配置，运行待验证 |
+| OpenCode | `~/.config/opencode/skills/personal-design-engine`（独立目录） | `~/.config/opencode/AGENTS.md` | 仅检测到桌面/配置，运行待验证 |
 | Cursor | `~/.cursor/skills/personal-design-engine` | 无标准全局 AGENTS.md；User Rules 需在设置中粘贴托管区块 | 适配器与 Skill 已注册，运行待验证 |
 | GitHub Copilot | `~/.copilot/skills/personal-design-engine` | 无统一全局文件；项目用 `.github/copilot-instructions.md` + AGENTS.md | 未安装，适配器定义就绪 |
+| ZCode | `~/.zcode/skills/personal-design-engine`（`~/.agents/skills` 为兼容别名） | 无全局托管区块 | 已注册并加载 |
 | 其他 AGENTS.md / Skills 客户端 | 使用 `adapters/generic/` 的片段或 `pde sync --all` | 任意 AGENTS.md | 通用适配器 |
 
 - 核心规则、知识、工作流只在 PDE 仓库维护一份；适配器只做发现、注册、调用。
@@ -74,7 +75,10 @@ export PATH="$PDE_HOME/bin:$PATH"
 - 不会擅自安装未安装的 Agent 客户端；不会扩大权限或绕过沙箱。
 - 键入 `pde uninstall --yes` 只移除 PDE 的注册项，保留引擎仓库和个人偏好。
 
-ZCode 本会话也通过 `~/.agents/skills` 实际加载了 `personal-design-engine`。
+ZCode 本会话通过 `~/.zcode/skills` 实际加载了 `personal-design-engine`。
+
+机器级停用：在 `config/local.yaml` 写 `adapters:
+  disabled: [codex]`（示例见 `config/local.example.yaml`）。被停用的客户端在 `sync`/`doctor`/`mcp` 中标记为 `disabled`，`sync` 会清理引擎自己写入的旧 Skill 链接与托管区块，不再写回。
 
 ## 目录结构
 

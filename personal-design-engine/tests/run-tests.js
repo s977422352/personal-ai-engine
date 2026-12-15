@@ -54,6 +54,8 @@ function copyRepo(dest, { withNodeModulesLink = true } = {}) {
       }
     } else if (entry === 'tests') {
       continue;
+    } else if (entry === 'config') {
+      fs.cpSync(src, path.join(dest, entry), { recursive: true, filter: (p) => path.basename(p) !== 'local.yaml' });
     } else {
       fs.cpSync(src, path.join(dest, entry), { recursive: true });
     }
@@ -102,30 +104,41 @@ async function test(name, fn) {
     const j = d.json();
     assert(j, 'doctor --json failed');
     if (!isolated) {
+      // Non-codex clients must be registered. Codex may be disabled machine-locally via config/local.yaml
+      // (adapters.disabled) so it is never written to; assert its absence when disabled.
+      const disabled = (j.adapters || []).filter((a) => a.disabled).map((a) => a.id);
       const symlinkTargets = [
-        path.join(HOME_DIR(), '.agents/skills/personal-design-engine'),
         path.join(HOME_DIR(), '.claude/skills/personal-design-engine'),
         path.join(HOME_DIR(), '.cursor/skills/personal-design-engine'),
       ];
       for (const t of symlinkTargets) assert(fs.existsSync(path.join(t, 'SKILL.md')), `missing skill discovery at ${t}`);
-      assert(fs.existsSync(path.join(HOME_DIR(), '.codex/AGENTS.md')), 'codex AGENTS.md missing');
-      const codex = fs.readFileSync(path.join(HOME_DIR(), '.codex/AGENTS.md'), 'utf8');
-      assert(codex.includes('PDE:BEGIN managed by personal-design-engine'));
       const claude = fs.readFileSync(path.join(HOME_DIR(), '.claude/CLAUDE.md'), 'utf8');
       assert(claude.includes('personal-design-engine'));
+      if (!disabled.includes('codex')) {
+        assert(fs.existsSync(path.join(HOME_DIR(), '.agents/skills/personal-design-engine', 'SKILL.md')), 'missing codex skill link');
+        assert(fs.existsSync(path.join(HOME_DIR(), '.codex/AGENTS.md')), 'codex AGENTS.md missing');
+        const codex = fs.readFileSync(path.join(HOME_DIR(), '.codex/AGENTS.md'), 'utf8');
+        assert(codex.includes('PDE:BEGIN managed by personal-design-engine'));
+      }
     } else {
       // Isolated home (CI): run sync into this HOME, then verify discovery artifacts exist.
       const iso = runCli(['sync', '--all', '--method', 'copy', '--json']);
       assert(iso.status === 0, iso.stderr + iso.stdout);
       const j2 = runCli(['doctor', '--json']).json();
       assert(j2 && j2.ok, 'doctor failed in isolated home after sync');
-      for (const sub of ['personal-design-engine']) {
-        const p1 = path.join(HOME_DIR(), '.agents/skills', sub, 'SKILL.md');
+      // At least the client-specific targets must exist (Claude Code, ZCode; OpenCode uses its own config dir).
+      for (const rel of ['.claude/skills/personal-design-engine', '.zcode/skills/personal-design-engine', '.config/opencode/skills/personal-design-engine']) {
+        const p1 = path.join(HOME_DIR(), rel, 'SKILL.md');
+        assert(fs.existsSync(p1), `isolated sync missing ${p1}`);
+      }
+      if (!(j2.adapters || []).some((a) => a.id === 'codex' && a.disabled)) {
+        const p1 = path.join(HOME_DIR(), '.agents/skills', 'personal-design-engine', 'SKILL.md');
         assert(fs.existsSync(p1), `isolated sync missing ${p1}`);
       }
     }
     const detected = j.adapters.filter((a) => a.detected).map((a) => a.id);
-    return isolated ? `isolated-home mode; adapter targets: ${j.adapters.length}; detected clients: ${detected.join(', ') || 'none'}` : `discovered at ~/.agents, ~/.claude, ~/.cursor; detected clients: ${detected.join(', ')}`;
+    const disabled = (j.adapters || []).filter((a) => a.disabled).map((a) => a.id);
+    return isolated ? `isolated-home mode; adapter targets: ${j.adapters.length}; detected clients: ${detected.join(', ') || 'none'}` : `discovered at ~/.claude, ~/.cursor${disabled.length ? `; disabled=${disabled.join(',')}` : ''}; detected clients: ${detected.join(', ')}`;
   });
 
   // 3. Browser screenshot capability
@@ -301,6 +314,42 @@ async function test(name, fn) {
     const target = path.join(fakeHome, '.agents', 'skills', 'personal-design-engine');
     assert(fs.existsSync(path.join(target, 'SKILL.md')) && !fs.lstatSync(target).isSymbolicLink(), 'copy mode fallback failed');
     return 'sync×2 idempotent, backup verified, user content & settings preserved, uninstall restored, copy fallback (Windows) works';
+  });
+
+  // 17. Machine-local adapter opt-out (adapters.disabled)
+  await test('17. adapters.disabled 机器级停用：sync 跳过并清理 codex，不写回共享 ~/.agents/skills', async () => {
+    const fakeHome = path.join(TMP, 'optout-home');
+    const fakeState = path.join(TMP, 'optout-state');
+    const pdeCopy = path.join(TMP, 'pde-optout');
+    copyRepo(pdeCopy);
+    fs.writeFileSync(path.join(pdeCopy, 'config', 'local.yaml'), 'adapters:\n  disabled: [codex]\n');
+    const cliCopy = path.join(pdeCopy, 'scripts', 'lib', 'cli.js');
+    // Simulate pre-existing codex injection (managed block + shared skill link).
+    fs.mkdirSync(path.join(fakeHome, '.codex'), { recursive: true });
+    fs.writeFileSync(path.join(fakeHome, '.codex', 'AGENTS.md'), '# user rules\n\n<!-- PDE:BEGIN managed by personal-design-engine -->\nold pde block\n<!-- PDE:END -->\n');
+    fs.mkdirSync(path.join(fakeHome, '.agents', 'skills'), { recursive: true });
+    fs.symlinkSync(path.join(pdeCopy, 'skills', 'personal-design-engine'), path.join(fakeHome, '.agents', 'skills', 'personal-design-engine'));
+    fs.mkdirSync(path.join(fakeHome, '.zcode'), { recursive: true });
+    const env = { HOME: fakeHome, PDE_STATE_DIR: fakeState };
+    const sync = runCli(['sync', '--all', '--json'], { env, pdeHome: pdeCopy, cli: cliCopy });
+    assert(sync.status === 0, sync.stderr + sync.stdout);
+    const j = sync.json();
+    const codex = j.actions.find((a) => a.adapter === 'codex');
+    assert(codex && codex.disabled === true && codex.skipped === true, `codex should be skipped/disabled: ${JSON.stringify(codex)}`);
+    assert(!fs.existsSync(path.join(fakeHome, '.agents', 'skills', 'personal-design-engine')), 'codex shared skill link still present after disabled sync');
+    assert(!fs.existsSync(path.join(fakeHome, '.codex', 'AGENTS.md')) || !fs.readFileSync(path.join(fakeHome, '.codex', 'AGENTS.md'), 'utf8').includes('PDE:BEGIN'), 'PDE block still present in codex AGENTS.md');
+    // Other adapters still work; zcode/opencode use their own directories.
+    assert(fs.existsSync(path.join(fakeHome, '.claude', 'skills', 'personal-design-engine', 'SKILL.md')), 'claude-code not installed');
+    assert(fs.existsSync(path.join(fakeHome, '.zcode', 'skills', 'personal-design-engine', 'SKILL.md')), 'zcode not installed to ~/.zcode/skills');
+    assert(fs.existsSync(path.join(fakeHome, '.config', 'opencode', 'skills', 'personal-design-engine', 'SKILL.md')), 'opencode not installed to ~/.config/opencode/skills');
+    // Second sync remains idempotent and still does not write codex.
+    const sync2 = runCli(['sync', '--all', '--json'], { env, pdeHome: pdeCopy, cli: cliCopy }).json();
+    assert(sync2.actions.find((a) => a.adapter === 'codex').disabled === true);
+    assert(!fs.existsSync(path.join(fakeHome, '.agents', 'skills', 'personal-design-engine')), 'codex link reappeared on second sync');
+    const doctor = runCli(['doctor', '--json'], { env, pdeHome: pdeCopy, cli: cliCopy }).json();
+    const dc = doctor.adapters.find((a) => a.id === 'codex');
+    assert(dc && dc.disabled === true && dc.skill_registered === false, `doctor should report codex disabled: ${JSON.stringify(dc)}`);
+    return 'adapters.disabled=[codex]: sync skips + cleans old block/link, never writes ~/.agents/skills, doctor reports disabled, claude/zcode/opencode still registered';
   });
 
   // 9. Dependency lock verification

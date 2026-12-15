@@ -2,6 +2,14 @@
 
 All notable changes to Personal Design Engine (PDE) are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
+## [1.1.1] - 2026-12-15
+
+### Added / Fixed (machine-local adapter control)
+- **Machine-local adapter opt-out**: `config/local.yaml` → `adapters.disabled: [codex]` (example added). `pde sync` skips disabled adapters and cleans any previously managed `PDE` block and Skill link owned by PDE; `pde doctor/status/list` report `disabled`; `pde mcp install` skips them.
+- **Per-client skill targets**: OpenCode now installs to `~/.config/opencode/skills/personal-design-engine` (no longer shared `~/.agents/skills`); new `zcode` adapter installs to `~/.zcode/skills/personal-design-engine`. This prevents other adapters from writing into directories scanned by a disabled client (e.g. Codex).
+- **Symlink cleanup normalization**: `sameLinkTarget()` compares `realpathSync` targets so macOS `/var` ↔ `/private/var` (and other aliased prefixes) no longer prevent removing our own links during disabled-adapter cleanup/uninstall.
+- Tests: added acceptance test 17 (`adapters.disabled` skips + cleans Codex, leaves no `~/.agents/skills` write-back, Claude/ZCode/OpenCode use own dirs, doctor reports disabled). Suite: 15/15.
+
 ## [1.1.0] - 2026-12-15
 
 ### Fixed / Changed (stability round-1)

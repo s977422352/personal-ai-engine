@@ -387,7 +387,7 @@ async function test(name, fn) {
     const fakeHome = path.join(TMP, 'fake-home-l');
     const fakeState = path.join(TMP, 'fake-state-l');
     const copy = path.join(TMP, 'devengine-copy-l');
-    fs.cpSync(REPO, copy, { recursive: true, filter: (src) => { const rel = path.relative(REPO, src).split(path.sep).join('/'); if (rel === '.git' || rel === 'vendor/tools/node_modules') return false; return true; } });
+    fs.cpSync(REPO, copy, { recursive: true, filter: (src) => { const rel = path.relative(REPO, src).split(path.sep).join('/'); if (rel === '.git' || rel === 'vendor/tools/node_modules' || rel === 'config/local.yaml') return false; return true; } });
     try { fs.symlinkSync(path.join(REPO, 'vendor/tools/node_modules'), path.join(copy, 'vendor/tools/node_modules'), 'dir'); } catch { /* ignore */ }
     const cliCopy = path.join(copy, 'scripts/lib/cli.js');
     fs.mkdirSync(path.join(fakeHome, '.codex'), { recursive: true });
@@ -435,7 +435,7 @@ async function test(name, fn) {
 
   await test('M. 更新 / 回滚 / 备份冒烟（隔离副本）', async () => {
     const copy = path.join(TMP, 'devengine-update');
-    fs.cpSync(REPO, copy, { recursive: true, filter: (src) => { const rel = path.relative(REPO, src).split(path.sep).join('/'); if (rel === '.git' || rel === 'vendor/tools/node_modules') return false; return true; } });
+    fs.cpSync(REPO, copy, { recursive: true, filter: (src) => { const rel = path.relative(REPO, src).split(path.sep).join('/'); if (rel === '.git' || rel === 'vendor/tools/node_modules' || rel === 'config/local.yaml') return false; return true; } });
     try { fs.symlinkSync(path.join(REPO, 'vendor/tools/node_modules'), path.join(copy, 'vendor/tools/node_modules'), 'dir'); } catch { /* ignore */ }
     const cliCopy = path.join(copy, 'scripts/lib/cli.js');
     const state = path.join(TMP, 'update-state');
@@ -461,7 +461,7 @@ async function test(name, fn) {
 
   await test('N. 知识沉淀边界（project/global、verified/unverified、证据门槛、PDE 偏好分离）', async () => {
     const copy = path.join(TMP, 'devengine-knowledge');
-    fs.cpSync(REPO, copy, { recursive: true, filter: (src) => { const rel = path.relative(REPO, src).split(path.sep).join('/'); if (rel === '.git' || rel === 'vendor/tools/node_modules') return false; return true; } });
+    fs.cpSync(REPO, copy, { recursive: true, filter: (src) => { const rel = path.relative(REPO, src).split(path.sep).join('/'); if (rel === '.git' || rel === 'vendor/tools/node_modules' || rel === 'config/local.yaml') return false; return true; } });
     try { fs.symlinkSync(path.join(REPO, 'vendor/tools/node_modules'), path.join(copy, 'vendor/tools/node_modules'), 'dir'); } catch { /* ignore */ }
     fs.writeFileSync(path.join(copy, 'engines/knowledge/store.yaml'), 'schema_version: 1\nupdated_at: null\nentries: []\n');
     fs.writeFileSync(path.join(copy, 'engines/knowledge/preferences.yaml'), 'schema_version: 1\nupdated_at: null\npreferences: []\n');

@@ -1,0 +1,10 @@
+id: zcode
+name: ZCode
+vendor: ZCode
+skill_target: ${HOME}/.zcode/skills/personal-development-engine
+global_instructions: null
+instructions_mode: none
+hints:
+  - { type: dir, path: '${HOME}/.zcode' }
+commands: [zcode]
+note: "Installs to ZCode's own ~/.zcode/skills so ~/.agents/skills (shared with Codex) is not touched."

@@ -99,7 +99,7 @@ personal-development-engine/
 
 ## 全局 Agent 自动发现
 
-已注册到 `~/.claude/skills/personal-development-engine`、`~/.agents/skills/personal-development-engine`（Codex/OpenCode/Gemini 别名共享）、`~/.cursor/skills/personal-development-engine`，并在 `~/.claude/CLAUDE.md`、`~/.codex/AGENTS.md`、`~/.config/opencode/AGENTS.md` 追加 **独立** `DEVENGINE` 托管区块（与 `PDE` 区块并存，写入前备份，`sync` 幂等）。ZCode 本会话已实际加载 `personal-development-engine`。未安装的客户端（Gemini CLI/Copilot）仅生成适配器定义；Codex CLI 仍受本机原生依赖缺失影响，运行态待验证。
+已注册到 `~/.claude/skills/personal-development-engine`、`~/.config/opencode/skills/personal-development-engine`（独立目录）、`~/.zcode/skills/personal-development-engine`、`~/.cursor/skills/personal-development-engine`，并在 `~/.claude/CLAUDE.md`、`~/.config/opencode/AGENTS.md` 追加 **独立** `DEVENGINE` 托管区块（写入前备份，`sync` 幂等）。ZCode 本会话已实际加载 `personal-development-engine`。**Codex 在本机通过 `config/local.yaml` 的 `adapters.disabled: [codex]` 停用**：`devengine sync` 不会向 `~/.codex/AGENTS.md` 或 `~/.agents/skills` 写入，并会清理既有 DEVENGINE 注册。未安装的客户端（Gemini CLI/Copilot）仅生成适配器定义。
 
 ## 文档
 

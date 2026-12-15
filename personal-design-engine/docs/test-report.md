@@ -1,6 +1,6 @@
 # 测试结果与实际运行证据
 
-- 测试时间：2026-12-15T07:05:48.388Z · 耗时 34.2s · **14/14 通过** · 原始结果：`tests/evidence/test-results.json`
+- 测试时间：2026-12-15T13:37:35.472Z · 耗时 24.4s · **15/15 通过** · 原始结果：`tests/evidence/test-results.json`
 - 环境：macOS 27.3 arm64 · Node 22.20.0 · Python 3.13.2 · Chrome 159.0.8154.59 · vendored playwright-core 1.66.0 / axe-core 4.14.1 / Impeccable 4.13.16 / design.md 0.5.0
 
 ## 1. 验收要求 → 测试映射
@@ -8,7 +8,7 @@
 | # | 验收要求 | 测试项 | 结果 | 证据摘要 |
 |---|---|---|---|---|
 | 1 | 全局 Skill 格式验证 | 1 | ✔ pass | valid, description=762/1024 chars, body=ok |
-| 2 | 已安装 Agent 的全局发现验证 | 2 | ✔ pass | discovered at ~/.agents, ~/.claude, ~/.cursor; detected clients: claude-code, codex, cursor, opencode |
+| 2 | 已安装 Agent 的全局发现验证 | 2 | ✔ pass | discovered at ~/.claude, ~/.zcode, ~/.config/opencode, ~/.cursor; Codex disabled via adapters.disabled; detected clients: claude-code, codex, cursor, opencode, zcode |
 | 3 | MCP 或浏览器截图能力验证 | 3 | ✔ pass | good=needs_visual_review/100(0.6), bad=fail/46 gates=critical-accessibility+horizontal-overflow |
 | 4 | 不同项目路径下的调用测试 | 4 | ✔ pass | proj-react (react stack), proj-pywebview detected PyWebView, nested cwd → proj-react |
 | 5 | 非 UI 任务不触发完整工作流 | 5 | ✔ pass | 3 non-UI → skip; UI → standard; whole redesign → full; mixed → warning |
@@ -23,6 +23,7 @@
 | 额外 | 离线设计知识检索 | 14 | ✔ pass | design-system ok (4093 chars), domain/ux ok, refs=5, local hits=5 |
 | 额外 | 截图基线与视觉回归 | 15 | ✔ pass | baseline saved 3 viewports; unapproved update refused; identical review diff=identical; --approve works |
 | 额外 | 隐私与隔离静态检查 | 16 | ✔ pass | no telemetry code, no outbound upload, per-run browser context, privacy flags false |
+| 额外 | 机器级适配器停用 adapters.disabled | 17 | ✔ pass | codex skipped+cleaned (block/link removed), no ~/.agents/skills write-back; claude/zcode/opencode use their own dirs; doctor reports codex disabled |
 
 ## 2. 测试明细（真实输出）
 
@@ -34,7 +35,7 @@
 ### ✔ 2. 已安装 Agent 的全局发现验证 (289ms)
 
 - 结果：PASS
-- 摘要：discovered at ~/.agents, ~/.claude, ~/.cursor; detected clients: claude-code, codex, cursor, opencode
+- 摘要：discovered at ~/.claude, ~/.zcode, ~/.config/opencode, ~/.cursor; Codex disabled via adapters.disabled; detected clients: claude-code, codex, cursor, opencode, zcode
 
 ### ✔ 3. 浏览器截图能力验证（Playwright core + Chrome + axe + Impeccable） (7001ms)
 
@@ -95,6 +96,11 @@
 
 - 结果：PASS
 - 摘要：no telemetry code, no outbound upload, per-run browser context, privacy flags false
+
+### ✔ 17. adapters.disabled 机器级停用：sync 跳过并清理 codex，不写回共享 ~/.agents/skills (…)
+
+- 结果：PASS
+- 摘要：codex skipped+cleaned (block/link removed), no ~/.agents/skills write-back; claude/zcode/opencode use their own dirs; doctor reports codex disabled
 
 ## 3. 对照实验证据（同一需求：Sprint 任务看板）
 

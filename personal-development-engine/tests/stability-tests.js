@@ -389,19 +389,31 @@ function baseProject(name, pkg) {
     return 'existing user skill dir protected; symlink test skipped (no symlink privilege on this platform)';
   });
 
-  await test('P2-10d copy 模式（Windows 回退）同步幂等且共享目标（codex/opencode）不冲突', async () => {
+  await test('P2-10d copy 模式（Windows 回退）同步幂等且各客户端目标独立', async () => {
     const fakeHome = path.join(TMP, 'copy-home'); const fakeState = path.join(TMP, 'copy-state');
+    const copy = path.join(TMP, 'copy-repo'); fs.mkdirSync(copy, { recursive: true });
+    for (const entry of fs.readdirSync(REPO)) {
+      if (['.git', 'tests', 'vendor', 'config'].includes(entry)) continue;
+      fs.cpSync(path.join(REPO, entry), path.join(copy, entry), { recursive: true });
+    }
+    fs.mkdirSync(path.join(copy, 'config'), { recursive: true });
+    for (const f of fs.readdirSync(path.join(REPO, 'config'))) if (f !== 'local.yaml') fs.cpSync(path.join(REPO, 'config', f), path.join(copy, 'config', f));
+    fs.mkdirSync(path.join(copy, 'vendor', 'tools'), { recursive: true });
+    for (const f of fs.readdirSync(path.join(REPO, 'vendor', 'tools'))) { if (f === 'node_modules') continue; fs.cpSync(path.join(REPO, 'vendor', 'tools', f), path.join(copy, 'vendor', 'tools', f), { recursive: true }); }
+    try { fs.symlinkSync(path.join(REPO, 'vendor', 'tools', 'node_modules'), path.join(copy, 'vendor', 'tools', 'node_modules'), process.platform === 'win32' ? 'junction' : 'dir'); } catch { /* ignore */ }
+    const cliCopy = path.join(copy, 'scripts', 'lib', 'cli.js');
     const env = { HOME: fakeHome, DEVENGINE_STATE_DIR: fakeState };
-    const r1 = run(['sync', '--all', '--method', 'copy', '--json'], { env });
+    const r1 = run(['sync', '--all', '--method', 'copy', '--json'], { env, cli: cliCopy });
     const j1 = r1.json(); if (!j1 || !j1.actions.filter((a) => !a.skipped).every((a) => a.skill.method === 'copy')) throw new Error('copy mode did not use copy');
-    const r2 = run(['sync', '--all', '--method', 'copy', '--json'], { env });
+    const r2 = run(['sync', '--all', '--method', 'copy', '--json'], { env, cli: cliCopy });
     const j2 = r2.json();
     const changed = j2.actions.filter((a) => !a.skipped && a.skill && a.skill.changed);
     if (changed.length) throw new Error(`copy sync not idempotent: ${changed.map((a) => a.adapter).join(',')}`);
-    if (j2.actions.filter((a) => a.skipped && a.skill && a.skill.method === 'skipped').length) throw new Error('shared copy target skipped on second sync');
-    const target = path.join(fakeHome, '.agents', 'skills', 'personal-development-engine');
-    if (!fs.existsSync(path.join(target, 'SKILL.md')) || fs.lstatSync(target).isSymbolicLink()) throw new Error('copy target missing/not copy');
-    return 'copy sync ×2 idempotent; shared codex/opencode target handled without conflict';
+    if (j2.actions.filter((a) => a.skipped && a.skill && a.skill.method === 'skipped').length) throw new Error('copy target skipped on second sync');
+    for (const target of [path.join(fakeHome, '.agents', 'skills', 'personal-development-engine'), path.join(fakeHome, '.config', 'opencode', 'skills', 'personal-development-engine'), path.join(fakeHome, '.zcode', 'skills', 'personal-development-engine')]) {
+      if (!fs.existsSync(path.join(target, 'SKILL.md')) || fs.lstatSync(target).isSymbolicLink()) throw new Error(`copy target missing/not copy: ${target}`);
+    }
+    return 'copy sync ×2 idempotent; codex/opencode/zcode install to separate dirs';
   });
 
   await test('P2-10b 项目配置的 test_command 不允许 shell 元字符注入', async () => {
@@ -427,7 +439,7 @@ function baseProject(name, pkg) {
     const copy = path.join(TMP, 'upd-safe'); fs.mkdirSync(copy, { recursive: true });
     for (const entry of fs.readdirSync(REPO)) {
       if (['.git', 'tests', 'vendor'].includes(entry)) continue;
-      fs.cpSync(path.join(REPO, entry), path.join(copy, entry), { recursive: true });
+      fs.cpSync(path.join(REPO, entry), path.join(copy, entry), { recursive: true, filter: (src) => path.basename(src) !== 'local.yaml' });
     }
     fs.mkdirSync(path.join(copy, 'vendor', 'tools'), { recursive: true });
     for (const f of fs.readdirSync(path.join(REPO, 'vendor', 'tools'))) { if (f === 'node_modules') continue; fs.cpSync(path.join(REPO, 'vendor', 'tools', f), path.join(copy, 'vendor', 'tools', f), { recursive: true }); }
@@ -807,6 +819,37 @@ function baseProject(name, pkg) {
     res = run(['resume', '--json'], { cwd: dir }).json();
     if (res.gates.G5.status !== 'invalidated') throw new Error(`version scope change did not invalidate waiver: ${res.gates.G5.status}`);
     return 'waiver records applicable code+requirements snapshots; code change / spec change / version scope change → invalidated';
+  });
+
+  await test('P2-11 adapters.disabled 机器级停用：codex 跳过且清理，其他客户端各自独立目录', async () => {
+    const fakeHome = path.join(TMP, 'optout-home'); const fakeState = path.join(TMP, 'optout-state');
+    const copy = path.join(TMP, 'optout-copy'); fs.mkdirSync(copy, { recursive: true });
+    for (const entry of fs.readdirSync(REPO)) {
+      if (['.git', 'tests', 'vendor'].includes(entry)) continue;
+      fs.cpSync(path.join(REPO, entry), path.join(copy, entry), { recursive: true, filter: (src) => path.basename(src) !== 'local.yaml' });
+    }
+    fs.mkdirSync(path.join(copy, 'vendor', 'tools'), { recursive: true });
+    for (const f of fs.readdirSync(path.join(REPO, 'vendor', 'tools'))) { if (f === 'node_modules') continue; fs.cpSync(path.join(REPO, 'vendor', 'tools', f), path.join(copy, 'vendor', 'tools', f), { recursive: true }); }
+    try { fs.symlinkSync(path.join(REPO, 'vendor', 'tools', 'node_modules'), path.join(copy, 'vendor', 'tools', 'node_modules'), process.platform === 'win32' ? 'junction' : 'dir'); } catch { /* ignore */ }
+    writeFile(copy, 'config/local.yaml', 'adapters:\n  disabled: [codex]\n');
+    writeFile(fakeHome, '.codex/AGENTS.md', '# user rules\n');
+    fs.mkdirSync(path.join(fakeHome, '.agents', 'skills'), { recursive: true });
+    fs.symlinkSync(path.join(copy, 'skills', 'personal-development-engine'), path.join(fakeHome, '.agents', 'skills', 'personal-development-engine'));
+    const cliCopy = path.join(copy, 'scripts', 'lib', 'cli.js');
+    const env = { HOME: fakeHome, DEVENGINE_STATE_DIR: fakeState };
+    const s = run(['sync', '--all', '--json'], { env, cli: cliCopy });
+    if (s.status !== 0) throw new Error(s.stderr + s.stdout);
+    const j = s.json();
+    const codex = j.actions.find((a) => a.adapter === 'codex');
+    if (!codex || codex.disabled !== true || codex.skipped !== true) throw new Error(`codex not disabled: ${JSON.stringify(codex)}`);
+    if (fs.existsSync(path.join(fakeHome, '.agents', 'skills', 'personal-development-engine'))) throw new Error('codex shared link not cleaned');
+    if (!fs.existsSync(path.join(fakeHome, '.claude', 'skills', 'personal-development-engine', 'SKILL.md'))) throw new Error('claude-code link missing');
+    if (!fs.existsSync(path.join(fakeHome, '.zcode', 'skills', 'personal-development-engine', 'SKILL.md'))) throw new Error('zcode link missing');
+    if (!fs.existsSync(path.join(fakeHome, '.config', 'opencode', 'skills', 'personal-development-engine', 'SKILL.md'))) throw new Error('opencode link missing');
+    const d = run(['doctor', '--json'], { env, cli: cliCopy }).json();
+    const dc = (d.adapters || []).find((a) => a.id === 'codex');
+    if (!dc || dc.disabled !== true || dc.skill_registered !== false) throw new Error(`doctor codex state wrong: ${JSON.stringify(dc)}`);
+    return 'codex disabled: sync skipped + cleanup, doctor reports disabled; claude/zcode/opencode installed to own dirs';
   });
 
   const passed = results.filter((r) => r.passed).length;

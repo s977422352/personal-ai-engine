@@ -8,9 +8,9 @@
 ## 2. 总体架构
 ```
 Agent 客户端（Claude Code / Codex / Cursor / OpenCode / Gemini / Copilot / ZCode）
-  ├─ Skill 发现: ~/.claude/skills/personal-development-engine, ~/.agents/skills/…, ~/.cursor/skills/…
-  │                (PDE skill 链接并存，互不触碰)
-  ├─ 全局托管区块: DEVENGINE:BEGIN/END in ~/.claude/CLAUDE.md, ~/.codex/AGENTS.md, ~/.config/opencode/AGENTS.md
+  ├─ Skill 发现: ~/.claude/skills/…, ~/.config/opencode/skills/…, ~/.zcode/skills/…, ~/.cursor/skills/…, ~/.agents/skills/…（可停用）
+  │                (PDE skill 链接并存，互不触碰；Codex 本机通过 adapters.disabled 停用)
+  ├─ 全局托管区块: DEVENGINE:BEGIN/END in ~/.claude/CLAUDE.md, ~/.config/opencode/AGENTS.md
   │                (PDE:BEGIN/END 区块保持逐字节不变)
   ▼ Tier 1
 skills/personal-development-engine/SKILL.md (全局规则 + 模式路由 + 单源真相表)

@@ -1,11 +1,11 @@
 id: opencode
 name: OpenCode
 vendor: OpenCode
-skill_target: ${HOME}/.agents/skills/personal-development-engine
+skill_target: ${HOME}/.config/opencode/skills/personal-development-engine
 global_instructions: ${HOME}/.config/opencode/AGENTS.md
 instructions_mode: append-managed-block
 hints:
   - { type: dir, path: '${HOME}/.config/opencode' }
   - { type: app, path: '/Applications/OpenCode.app' }
 commands: [opencode]
-note: "Shares ~/.agents/skills with Codex/Gemini/Copilot."
+note: "Installs to OpenCode's own ~/.config/opencode/skills so ~/.agents/skills (shared with Codex/Gemini/Copilot) is not affected."

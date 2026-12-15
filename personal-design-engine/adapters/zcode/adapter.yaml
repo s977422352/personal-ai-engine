@@ -1,0 +1,11 @@
+id: zcode
+name: ZCode
+vendor: ZCode
+skill_target: ${HOME}/.zcode/skills/personal-design-engine
+global_instructions: null
+instructions_mode: none
+hints:
+  - { type: dir, path: '${HOME}/.zcode' }
+commands: [zcode]
+compat: "ZCode discovers user skills in ~/.zcode/skills (higher precedence) and ~/.agents/skills. PDE installs to ~/.zcode/skills so ~/.agents/skills can be left untouched for clients that are disabled (e.g. Codex)."
+docs: https://zcode.dev

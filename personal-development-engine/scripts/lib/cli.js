@@ -39,7 +39,7 @@ function cmdHelp() {
     '  review [--ui <url|file>] [--visual-findings f.json] [--import-pde-report report.json] [--no-ui] [--run-tests] [--required-tools a,b] [--skip-tool x] [--independent]  质量审查（统一状态：pass|fail|incomplete|not_applicable|error）',
     '  adr new "标题" [--context .. --decision .. --status proposed|accepted]  新建架构决策记录',
     '  learn add|verify|promote|reject|list ...       跨项目研发经验库',
-    '  sync [--adapter x,y] [--all] [--method auto]   幂等注册全局 Skill 与托管区块',
+    '  sync [--adapter x,y] [--all] [--method auto]   幂等注册全局 Skill 与托管区块（config/local.yaml adapters.disabled 可机器级停用）',
     '  validate-skill                校验 DevEngine SKILL.md',
     '  update check|apply|list / rollback / uninstall --yes / mcp',
     '  help | version',
@@ -184,11 +184,12 @@ function checks() {
   add('spec-telemetry-disabled', 'pass', 'OPENSPEC_TELEMETRY=0 forced in adapter; OpenSpec global telemetry.enabled=false set');
   const adapterList = adapters.listAdapterDefinitions().map((a) => {
     const det = adapters.detectInstalled(a);
+    const disabled = adapters.isAdapterDisabled(a._id);
     const target = adapters.skillTargetDir(a);
     let link = 'absent';
     try { const st = fs.lstatSync(target); link = st.isSymbolicLink() ? 'symlink' : 'dir'; } catch { link = 'absent'; }
     const registered = fs.existsSync(path.join(target, 'SKILL.md'));
-    return { id: a._id, name: a.name, detected: det.detected, link, skill_registered: registered, evidence: det.evidence, note: a.note || '' };
+    return { id: a._id, name: a.name, detected: det.detected, disabled, link, skill_registered: registered && !disabled, evidence: det.evidence, note: a.note || '' };
   });
   return { checks: list, adapters: adapterList, pde: pi, openspec: os, tools };
 }
@@ -210,7 +211,11 @@ function cmdDoctor(opts) {
   u.print(`${u.paint('bold', 'DevEngine Doctor')} v${VERSION} · ${u.devHome()}`);
   for (const c of res.checks) u.print(`  ${c.status === 'pass' ? u.paint('green', '✔') : c.status === 'warn' ? u.paint('yellow', '!') : u.paint('red', '✘')} ${c.name}: ${c.detail}`);
   u.print(''); u.print(u.paint('bold', 'Agent 适配器：'));
-  for (const a of res.adapters) u.print(`  - ${a.id}: ${a.detected ? 'detected' : 'not installed'} · skill=${a.skill_registered ? a.link : '未注册'}`);
+  for (const a of res.adapters) {
+    const tag = a.disabled ? 'disabled' : (a.detected ? 'detected' : 'not installed');
+    const skillText = a.disabled ? '已停用（config/local.yaml adapters.disabled）' : (a.skill_registered ? a.link : '未注册');
+    u.print(`  - ${a.id}: ${tag} · skill=${skillText}`);
+  }
   u.print(''); u.print(failing.length ? u.paint('red', `${failing.length} 项失败`) : u.paint('green', '核心检查通过（警告为可选能力/降级）'));
   process.exitCode = failing.length ? 1 : 0;
 }
@@ -245,7 +250,10 @@ function cmdStatus(opts) {
     integrity: { state_corrupted: !!stateInsp.corrupted, state_error: stateInsp.error || null },
     lifecycle: state ? { mode: state.mode, phase: state.phase, next_action: state.next_action, updated_at: state.updated_at, gates: gatesNow ? Object.fromEntries(Object.entries(gatesNow).map(([k, g]) => [k, g.status])) : {} } : null,
     design: scan.design, openspec: { available: openspec.available(), version: openspec.version(), initialized: openspec.projectHasOpenspec(pr.root) },
-    adapters: adapters.listAdapterDefinitions().map((a) => ({ id: a._id, detected: adapters.detectInstalled(a).detected, skill_registered: fs.existsSync(path.join(adapters.skillTargetDir(a), 'SKILL.md')) })),
+    adapters: adapters.listAdapterDefinitions().map((a) => {
+      const disabled = adapters.isAdapterDisabled(a._id);
+      return { id: a._id, detected: adapters.detectInstalled(a).detected, disabled, skill_registered: !disabled && fs.existsSync(path.join(adapters.skillTargetDir(a), 'SKILL.md')) };
+    }),
     scope: state ? { backlog: (cfg.loadBacklog(pr.root).items || []).length, change_requests_open: (state.change_requests || []).filter((c) => c.status === 'proposed' || c.status === 'deferred').length } : null,
   };
   if (opts.flags.json) { process.stdout.write(JSON.stringify(data, null, 2) + '\n'); return; }
@@ -658,6 +666,24 @@ function cmdSync(opts) {
   let defs = adapters.listAdapterDefinitions().filter((a) => !filter || filter.includes(a._id));
   const actions = [];
   for (const a of defs) {
+    if (adapters.isAdapterDisabled(a._id)) {
+      // Machine-local opt-out: the adapter is intentionally disabled on this machine. Do not register it.
+      // Only clean up links/blocks this engine owns if they point at our own skill target.
+      const cleaned = { skill: adapters.uninstallSkillTarget(a, state), instruction_cleaned: false };
+      const gi = adapters.globalInstructionsPath(a);
+      if (gi && fs.existsSync(gi)) {
+        const existing = u.readText(gi, '');
+        const next = adapters.removeManagedBlock(existing);
+        if (next !== existing) {
+          const backup = adapters.backupFile(gi, 'instructions');
+          if (next.trim()) u.atomicWrite(gi, next); else u.removePath(gi);
+          cleaned.instruction_cleaned = true; cleaned.backup = backup;
+        }
+      }
+      delete state.adapter_targets[a._id]; delete state.instruction_files[a._id];
+      actions.push({ adapter: a._id, skipped: true, reason: 'disabled by config/local.yaml adapters.disabled', disabled: true, cleaned });
+      continue;
+    }
     const det = adapters.detectInstalled(a);
     if (!det.detected && !includeUndetected) { actions.push({ adapter: a._id, skipped: true, reason: 'client not detected (use --all to force)' }); continue; }
     if (a._id === 'generic') { actions.push({ adapter: a._id, skipped: true, reason: 'generic adapter lives in repo' }); continue; }
@@ -679,6 +705,13 @@ function cmdSync(opts) {
   cfg.saveAdapterState(state);
   if (opts.flags.json) { process.stdout.write(JSON.stringify({ ok: true, actions }, null, 2) + '\n'); return; }
   for (const act of actions) {
+    if (act.disabled) {
+      const cleaned = [];
+      if (act.cleaned && act.cleaned.skill && act.cleaned.skill.removed) cleaned.push('skill');
+      if (act.cleaned && act.cleaned.instruction_cleaned) cleaned.push('managed block');
+      u.print(`- ${act.adapter}: 跳过（${act.reason}）${cleaned.length ? `，已清理 ${cleaned.join(' + ')}` : ''}`);
+      continue;
+    }
     if (act.skipped && !act.instruction) { u.print(`- ${act.adapter}: 跳过（${act.reason}）`); continue; }
     if (act.skill && act.skill.method === 'skipped') u.warn(`${act.adapter}: skill 未安装（${act.reason}）——未覆盖用户已有目录`);
     else u.ok(`${act.adapter}: skill → ${act.skill.target} [${act.skill.method}${act.skill.changed ? ', updated' : ', unchanged'}]`);

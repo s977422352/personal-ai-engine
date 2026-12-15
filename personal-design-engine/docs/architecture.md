@@ -13,7 +13,7 @@
 
 ```
 Agent 客户端 (Claude Code / Codex / Cursor / ZCode / OpenCode / Gemini / Copilot / 其他 AGENTS.md 客户端)
-  │  发现层：~/.claude/skills/…, ~/.agents/skills/…, ~/.cursor/skills/… 符号链接/副本
+  │  发现层：~/.claude/skills/…, ~/.zcode/skills/…, ~/.config/opencode/skills/…, ~/.cursor/skills/…, ~/.agents/skills/…（Codex/Gemini/Copilot，可被 adapters.disabled 停用） 符号链接/副本
   │          全局托管区块：~/.claude/CLAUDE.md, ~/.codex/AGENTS.md, ~/.config/opencode/AGENTS.md, ~/.gemini/GEMINI.md
   ▼
 skills/personal-design-engine/SKILL.md  (Tier 2 核心契约 + 路由)

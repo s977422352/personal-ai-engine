@@ -8,7 +8,7 @@
 | Python 3 | ≥ 3.8（可选） | 3.13.2 | 仅用于 UI UX Pro Max 离线检索；缺失时自动降级 |
 | Google Chrome / Chromium | 任意近期版本（可选但建议） | Chrome 159 | `pde review` 真实截图；缺失时降级为静态 HTML 检查 |
 | Git | ≥ 2.0 | 2.50.1 | 仓库版本管理 |
-| Agent 客户端 | 可选 | Claude Code 2.1.220、Codex npm 0.145.0（需修复原生依赖）、OpenCode 桌面 | 未安装的客户端只生成适配器定义 |
+| Agent 客户端 | 可选 | Claude Code 2.1.220、Codex App/CLI 0.178、OpenCode 桌面、ZCode | 未安装的客户端只生成适配器定义；Codex 在本机通过 `adapters.disabled` 停用 |
 
 ## 2. 安装（当前已完成）
 
@@ -52,14 +52,17 @@ pde sync --adapter claude-code,codex --method copy   # Windows 无符号链接�
 | 客户端 | Skill 目录（符号链接 → PDE Skill） | 全局指令（托管区块） |
 |---|---|---|
 | Claude Code | `~/.claude/skills/personal-design-engine` | `~/.claude/CLAUDE.md` |
-| Codex CLI/App | `~/.agents/skills/personal-design-engine` | `~/.codex/AGENTS.md` |
-| OpenCode | 共享 `~/.agents/skills/personal-design-engine` | `~/.config/opencode/AGENTS.md` |
+| Codex CLI/App | `~/.agents/skills/personal-design-engine`（仅在未停用时） | `~/.codex/AGENTS.md` |
+| OpenCode | `~/.config/opencode/skills/personal-design-engine` | `~/.config/opencode/AGENTS.md` |
+| ZCode | `~/.zcode/skills/personal-design-engine` | 无全局托管区块 |
 | Cursor | `~/.cursor/skills/personal-design-engine` | 无标准全局文件（见 `docs/project-integration.md` 的 Cursor User Rules） |
 | Gemini CLI | 未安装；定义就绪：`~/.gemini/skills/…` | `~/.gemini/GEMINI.md` |
 | GitHub Copilot | 未安装；定义就绪：`~/.copilot/skills/…` | 无统一全局文件 |
 | 通用 AGENTS.md | — | `adapters/generic/global-instructions.block.md` |
 
 > 所有写入前自动备份到 `~/.pde/backups/`；仅修改 `<!-- PDE:BEGIN … -->` 到 `<!-- PDE:END -->` 之间的内容。
+>
+> 机器级停用：在 `config/local.yaml` 写 `adapters:\n>   disabled: [codex]`。被停用的客户端不会注册；若之前注册过，`pde sync` 会清理其 Skill 链接与 `PDE` 托管区块并在输出中标记 `disabled`。
 
 ## 4. 项目接入（可选但推荐）
 
@@ -118,7 +121,8 @@ cd your-project && pde review <url|file>
 |---|---|
 | `pde: command not found` | 使用 `~/personal-design-engine/bin/pde` 或把 `bin/` 加入 PATH |
 | Claude Code 没看到 Skill | 重启/新会话，或 `/reload-skills`；确认 `~/.claude/skills/personal-design-engine/SKILL.md` 可读 |
-| Codex 没看到 Skill | 确认 `~/.agents/skills/personal-design-engine/SKILL.md`；Codex 初始列表可能只显示名称，使用 `/skills` 或 `$personal-design-engine` |
+| Codex 没看到 Skill | 检查 `config/local.yaml` 是否将其停用（`adapters.disabled`）；未停用时确认 `~/.agents/skills/personal-design-engine/SKILL.md`，使用 `/skills` 或 `$personal-design-engine` |
+| 切换客户端注册 | 修改 `config/local.yaml` 的 `adapters.disabled` 后重新 `pde sync`（停用会自动清理旧注册） |
 | 浏览器找不到 | 设置 `PDE_BROWSER_PATH=/path/to/chrome` 或 `--executable` |
 | 报告说 `needs_visual_review` | 说明客观项已通过但主观维度待确认；把带截图路径的视觉发现通过 `--visual-findings` 传入，或人工确认 |
 | 更新后异常 | `pde rollback` |

@@ -34,6 +34,14 @@ function getAdapter(id) {
   if (!found) throw new Error(`Unknown adapter: ${id}`);
   return found;
 }
+// Machine-local opt-out: config/local.yaml -> adapters.disabled: [codex, ...]
+function disabledAdapterIds() {
+  let d = {};
+  try { d = cfg.loadDefaults() || {}; } catch { d = {}; }
+  const list = d && d.adapters && Array.isArray(d.adapters.disabled) ? d.adapters.disabled : [];
+  return list.map((x) => String(x));
+}
+function isAdapterDisabled(id) { return disabledAdapterIds().includes(String(id)); }
 function expandHome(template) {
   return String(template)
     .replace(/^\$\{HOME\}/, u.userHome())
@@ -96,6 +104,14 @@ function backupFile(file, label = 'config') {
   return dest;
 }
 
+// Compare symlink targets after resolving OS-level aliases (e.g. macOS /var -> /private/var),
+// so cleanup still recognizes our own links when HOME or the repo path contains a symlinked prefix.
+function sameLinkTarget(target, source) {
+  const raw = path.resolve(target);
+  if (raw === path.resolve(source)) return true;
+  try { return fs.realpathSync(raw) === fs.realpathSync(source); } catch { return false; }
+}
+
 function installSkillLink(adapter, { mode = 'auto' } = {}) {
   const target = skillTargetDir(adapter);
   const source = skillSourceDir();
@@ -105,7 +121,7 @@ function installSkillLink(adapter, { mode = 'auto' } = {}) {
     let st = null; try { st = fs.lstatSync(target); } catch { /* ignore */ }
     if (st && st.isSymbolicLink()) {
       const resolved = path.resolve(path.dirname(target), fs.readlinkSync(target));
-      if (resolved === source) return { target, method: 'symlink', changed: false };
+      if (sameLinkTarget(resolved, source)) return { target, method: 'symlink', changed: false };
       // Foreign symlink (another tool or user-managed): never overwrite.
       return { target, method: 'skipped', changed: false, reason: 'existing symlink points elsewhere (not overwritten)' };
     }
@@ -156,7 +172,7 @@ function uninstallSkillTarget(adapter, state) {
   let st = null; try { st = fs.lstatSync(target); } catch { /* ignore */ }
   if (st && st.isSymbolicLink()) {
     const resolved = path.resolve(path.dirname(target), fs.readlinkSync(target));
-    if (resolved === skillSourceDir()) { u.removePath(target); return { target, removed: true }; }
+    if (sameLinkTarget(resolved, skillSourceDir())) { u.removePath(target); return { target, removed: true }; }
     return { target, removed: false, reason: 'symlink points elsewhere (not PDE/DevEngine target)' };
   }
   if (recorded && recorded.managed && recorded.method === 'copy') { u.removePath(target); return { target, removed: true }; }
@@ -165,6 +181,7 @@ function uninstallSkillTarget(adapter, state) {
 
 module.exports = {
   MANAGED_BEGIN, MANAGED_END, SKILL_NAME, adaptersDir, skillSourceDir, listAdapterDefinitions, getAdapter,
+  disabledAdapterIds, isAdapterDisabled,
   expandHome, detectInstalled, skillTargetDir, globalInstructionsPath, managedBlock, replaceManagedBlock,
   removeManagedBlock, backupFile, installSkillLink, uninstallSkillTarget,
 };

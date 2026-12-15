@@ -11,3 +11,5 @@
 #   auto_install_tools: false
 # privacy:
 #   telemetry: false
+# adapters:
+#   disabled: [codex]     # machine-local opt-out; sync skips and cleans these adapters

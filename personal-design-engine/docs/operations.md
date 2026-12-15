@@ -66,6 +66,19 @@ pde uninstall --yes --adapter codex,cursor   # 只卸载指定适配器
 3. 清空适配器状态；
 4. **保留**引擎仓库 `~/personal-design-engine`、全局个人偏好及备份；如需彻底删除请手动移除（确认后再执行）。
 
+## 5.1 机器级适配器停用
+
+在 `config/local.yaml`（git-ignored）中设置：
+
+```yaml
+adapters:
+  disabled: [codex]
+```
+
+- 被停用的适配器在 `pde doctor/status/list` 中显示 `disabled`，`pde sync` 跳过、`pde mcp install` 跳过；
+- 若此前已注册，`sync` 会清理该适配器对应的 PDE 托管区块与 Skill 链接（只清理指向 PDE 自身 source 的链接/副本），并备份修改前的指令文件；
+- 其他客户端不受影响（OpenCode 已改用 `~/.config/opencode/skills`，ZCode 使用 `~/.zcode/skills`，不与 `~/.agents/skills` 共享）。
+
 ## 6. 已执行的备份/恢复验证
 
 - 首次 `pde sync` 备份了原始 `~/.codex/AGENTS.md`（保留其原文于托管区块之前）；

@@ -5,9 +5,9 @@
 |---|---|---|
 | Node.js | DevEngine ≥18；OpenSpec CLI ≥22.20 | v22.20.0 ✅ |
 | Git | ≥2.0 | 2.50.1 ✅ |
-| PDE（可选但建议） | `~/personal-design-engine` v1.1.0 | 已安装 ✅ |
+| PDE（可选但建议） | `~/personal-design-engine` v1.1.1 | 已安装 ✅ |
 | 可选本地质量工具 | ruff / semgrep / gitleaks / trivy | 未安装（review 记为 gap） |
-| 客户端 | Claude Code / Codex / Cursor / OpenCode / Gemini / Copilot / ZCode | 已同步 claude-code/codex/cursor/opencode；ZCode 已实际加载 Skill |
+| 客户端 | Claude Code / Codex / Cursor / OpenCode / Gemini / Copilot / ZCode | 已同步 claude-code/cursor/opencode/zcode；**Codex 通过 `adapters.disabled` 停用**；ZCode 已实际加载 Skill |
 
 ## 2. 安装与注册（已完成）
 ```bash
@@ -24,12 +24,16 @@ Windows：`$env:DEVENGINE_HOME="$HOME\personal-development-engine"; $env:Path="$
 | 客户端 | DevEngine Skill 路径 | 全局指令（DEVENGINE 托管区块） |
 |---|---|---|
 | Claude Code | `~/.claude/skills/personal-development-engine` | `~/.claude/CLAUDE.md`（PDE 区块保留） |
-| Codex CLI/App | `~/.agents/skills/personal-development-engine` | `~/.codex/AGENTS.md`（PDE 区块保留） |
-| OpenCode | 共享 `~/.agents/skills/personal-development-engine` | `~/.config/opencode/AGENTS.md` |
+| Codex CLI/App | `~/.agents/skills/personal-development-engine`（本机停用，不注册） | `~/.codex/AGENTS.md`（本机停用，不写入） |
+| OpenCode | `~/.config/opencode/skills/personal-development-engine` | `~/.config/opencode/AGENTS.md` |
+| ZCode | `~/.zcode/skills/personal-development-engine` | 无全局托管区块 |
 | Cursor | `~/.cursor/skills/personal-development-engine` | 无标准全局文件（Settings→Rules 粘贴 `adapters/generic/global-instructions.block.md`） |
 | Gemini CLI | `~/.gemini/skills/personal-development-engine`（未安装，定义就绪） | `~/.gemini/GEMINI.md` |
 | GitHub Copilot | `~/.copilot/skills/personal-development-engine`（未安装，定义就绪） | 无统一全局文件 |
-| ZCode/其他 | 通过 `~/.agents/skills` 已发现 | — |
+| 其他/通用 | 通过 `adapters/generic` 片段或未停用的适配器 | — |
+
+> 机器级停用：在 `config/local.yaml` 写 `adapters:
+>   disabled: [codex]`（git-ignored）。被停用的适配器在 `sync`/`doctor` 中标记 `disabled`，`sync` 会跳过并清理引擎自身的旧 Skill 链接与托管区块。
 
 触发场景：新产品想法、项目立项、需求分析、功能规划、技术选型、架构设计、软件开发、重构、Bug 修复、代码审查、测试、发布交付、项目接管、研发进度恢复；UI/UX 任务自动转 PDE；纯知识问答/技术咨询/简单示例不触发流程。
 
@@ -102,7 +106,7 @@ devengine review --run-tests --ui http://localhost:3000 [--visual-findings vf.js
 | 问题 | 处理 |
 |---|---|
 | `devengine: command not found` | 用 `~/personal-development-engine/bin/devengine` 或加入 PATH |
-| Claude/Codex 没看到 Skill | 重启会话；确认 `~/.claude/skills/personal-development-engine/SKILL.md` / `~/.agents/skills/...`；Codex 用 `/skills` 或 `$personal-development-engine` |
+| Claude/Codex 没看到 Skill | 重启会话；确认 `~/.claude/skills/personal-development-engine/SKILL.md`；Codex 检查是否被 `adapters.disabled` 停用，未停用时确认 `~/.agents/skills/...` 并用 `/skills` 或 `$personal-development-engine` |
 | 误触发完整流程 | 直接说明或 `devengine route "..." --mode quick`；知识问答应 `skip` |
 | PDE 不可用 | `devengine status` 显示 `PDE 不可用`；按项目 `DESIGN.md` 降级并告知用户 |
 | OpenSpec change 已存在 | `devengine change use <id>` 继续；或换新 id |
