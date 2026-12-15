@@ -399,7 +399,8 @@ async function test(name, fn) {
     fs.writeFileSync(path.join(fakeHome, '.claude/settings.json'), settings);
     const env = { HOME: fakeHome, DEVENGINE_STATE_DIR: fakeState };
     const baselineVersion = fs.readFileSync(path.join(REPO, 'VERSION'), 'utf8').trim();
-    const call = (args) => spawnSync(process.execPath, [cliCopy, ...args], { cwd: TMP, env: { ...process.env, ...env }, encoding: 'utf8' });
+    const baseEnv = { ...process.env }; delete baseEnv.DEVENGINE_HOME; delete baseEnv.PDE_HOME; delete baseEnv.PDE_STATE_DIR; delete baseEnv.DEVENGINE_STATE_DIR;
+    const call = (args) => spawnSync(process.execPath, [cliCopy, ...args], { cwd: TMP, env: { ...baseEnv, ...env }, encoding: 'utf8' });
     const s1 = call(['sync', '--json']); let j = JSON.parse(s1.stdout);
     if (!j.ok) throw new Error(s1.stderr);
     const codexPath = path.join(fakeHome, '.codex/AGENTS.md');
@@ -439,7 +440,8 @@ async function test(name, fn) {
     const state = path.join(TMP, 'update-state');
     const env = { DEVENGINE_STATE_DIR: state, HOME: path.join(TMP, 'update-home') };
     const baselineVersion = fs.readFileSync(path.join(REPO, 'VERSION'), 'utf8').trim();
-    const call = (args) => spawnSync(process.execPath, [cliCopy, ...args], { cwd: TMP, env: { ...process.env, ...env }, encoding: 'utf8' });
+    const baseEnv = { ...process.env }; delete baseEnv.DEVENGINE_HOME; delete baseEnv.PDE_HOME; delete baseEnv.PDE_STATE_DIR; delete baseEnv.DEVENGINE_STATE_DIR;
+    const call = (args) => spawnSync(process.execPath, [cliCopy, ...args], { cwd: TMP, env: { ...baseEnv, ...env }, encoding: 'utf8' });
     const base = call(['doctor', '--json']); if (base.status !== 0) throw new Error(`baseline doctor failed ${base.stdout.slice(0, 300)}`);
     // candidate
     const cand = path.join(TMP, 'devengine-cand');
@@ -465,7 +467,8 @@ async function test(name, fn) {
     const cliCopy = path.join(copy, 'scripts/lib/cli.js');
     const env = { DEVENGINE_STATE_DIR: path.join(TMP, 'kn-state'), HOME: path.join(TMP, 'kn-home'), PDE_HOME: path.join(TMP, 'no-pde') };
     const baselineVersion = fs.readFileSync(path.join(REPO, 'VERSION'), 'utf8').trim();
-    const call = (args) => spawnSync(process.execPath, [cliCopy, ...args], { cwd: TMP, env: { ...process.env, ...env }, encoding: 'utf8' });
+    const baseEnv = { ...process.env }; delete baseEnv.DEVENGINE_HOME; delete baseEnv.PDE_HOME; delete baseEnv.PDE_STATE_DIR; delete baseEnv.DEVENGINE_STATE_DIR;
+    const call = (args) => spawnSync(process.execPath, [cliCopy, ...args], { cwd: TMP, env: { ...baseEnv, ...env }, encoding: 'utf8' });
     // global verified without evidence must fail
     const bad = call(['learn', 'add', 'No evidence claim', '--category', 'verified-technique', '--scope', 'global', '--status', 'verified']);
     if (bad.status === 0) throw new Error('global verified without evidence must be rejected');

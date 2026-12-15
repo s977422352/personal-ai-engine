@@ -194,6 +194,7 @@ function checks() {
 }
 
 function parseSkillFrontmatter(text) {
+  text = String(text || '').replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
   if (!text.startsWith('---')) return { error: 'SKILL.md must start with --- frontmatter' };
   const rest = text.slice(3); const nl = rest.indexOf('\n'); const close = rest.indexOf('\n---', nl);
   if (close === -1) return { error: 'unterminated frontmatter' };

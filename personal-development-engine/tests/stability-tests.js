@@ -388,6 +388,21 @@ function baseProject(name, pkg) {
     return 'existing user skill dir protected; symlink test skipped (no symlink privilege on this platform)';
   });
 
+  await test('P2-10d copy 模式（Windows 回退）同步幂等且共享目标（codex/opencode）不冲突', async () => {
+    const fakeHome = path.join(TMP, 'copy-home'); const fakeState = path.join(TMP, 'copy-state');
+    const env = { HOME: fakeHome, DEVENGINE_STATE_DIR: fakeState };
+    const r1 = run(['sync', '--all', '--method', 'copy', '--json'], { env });
+    const j1 = r1.json(); if (!j1 || !j1.actions.filter((a) => !a.skipped).every((a) => a.skill.method === 'copy')) throw new Error('copy mode did not use copy');
+    const r2 = run(['sync', '--all', '--method', 'copy', '--json'], { env });
+    const j2 = r2.json();
+    const changed = j2.actions.filter((a) => !a.skipped && a.skill && a.skill.changed);
+    if (changed.length) throw new Error(`copy sync not idempotent: ${changed.map((a) => a.adapter).join(',')}`);
+    if (j2.actions.filter((a) => a.skipped && a.skill && a.skill.method === 'skipped').length) throw new Error('shared copy target skipped on second sync');
+    const target = path.join(fakeHome, '.agents', 'skills', 'personal-development-engine');
+    if (!fs.existsSync(path.join(target, 'SKILL.md')) || fs.lstatSync(target).isSymbolicLink()) throw new Error('copy target missing/not copy');
+    return 'copy sync ×2 idempotent; shared codex/opencode target handled without conflict';
+  });
+
   await test('P2-10b 项目配置的 test_command 不允许 shell 元字符注入', async () => {
     const dir = baseProject('cmd-injection');
     fs.appendFileSync(path.join(dir, '.devengine', 'project.yaml'), 'quality:\n  test_command: "node tests/t.js; touch pwned.marker"\n');

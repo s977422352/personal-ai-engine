@@ -128,13 +128,27 @@ function installSkillLink(adapter, { mode = 'auto' } = {}) {
       return { target, method: 'skipped', changed: false, reason: `existing symlink points elsewhere: ${cur}` };
     }
     if (st && st.isDirectory()) {
-      // Existing real directory: only replace if it is a copy recorded as PDE-managed in state.
+      // Existing real directory: only replace if it is a copy recorded as PDE-managed in state
+      // OR its SKILL.md is byte-identical to our source (shared target already installed by another adapter).
       const stState = cfg.loadAdapterState();
       const recorded = stState.adapter_targets && stState.adapter_targets[adapter._id];
-      const managedCopy = !!(recorded && recorded.managed && recorded.method === 'copy');
+      let managedCopy = !!(recorded && recorded.managed && recorded.method === 'copy');
+      if (!managedCopy) {
+        try {
+          const srcSkill = path.join(source, 'SKILL.md');
+          const dstSkill = path.join(target, 'SKILL.md');
+          if (fs.existsSync(srcSkill) && fs.existsSync(dstSkill) && fs.readFileSync(srcSkill).equals(fs.readFileSync(dstSkill))) managedCopy = true;
+        } catch { /* ignore */ }
+      }
       if (!managedCopy) {
         return { target, method: 'skipped', changed: false, reason: 'existing unmanaged directory (not overwritten)' };
       }
+      try {
+        const srcSkill = path.join(source, 'SKILL.md'); const dstSkill = path.join(target, 'SKILL.md');
+        if (desired !== 'symlink' && fs.existsSync(dstSkill) && fs.existsSync(srcSkill) && fs.readFileSync(srcSkill).equals(fs.readFileSync(dstSkill))) {
+          return { target, method: 'copy', changed: false };
+        }
+      } catch { /* ignore */ }
       u.removePath(target);
     } else {
       return { target, method: 'skipped', changed: false, reason: 'existing non-directory entry (not overwritten)' };
@@ -150,6 +164,13 @@ function installSkillLink(adapter, { mode = 'auto' } = {}) {
       desired = 'copy';
     }
   }
+  // Copy mode: if a byte-identical SKILL.md copy is already in place, skip to keep sync idempotent.
+  try {
+    const srcSkill = path.join(source, 'SKILL.md'); const dstSkill = path.join(target, 'SKILL.md');
+    if (fs.existsSync(dstSkill) && fs.existsSync(srcSkill) && fs.readFileSync(srcSkill).equals(fs.readFileSync(dstSkill))) {
+      return { target, method: 'copy', changed: false };
+    }
+  } catch { /* ignore */ }
   u.copyRecursive(source, target);
   return { target, method: 'copy', changed: true };
 }

@@ -8,6 +8,8 @@ const NAME_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const ALLOWED_STANDARD = new Set(['name', 'description', 'license', 'compatibility', 'metadata', 'allowed-tools']);
 
 function parseFrontmatter(text) {
+  // Normalize CRLF/CR line endings so Windows checkouts (git autocrlf) parse identically.
+  text = String(text || '').replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
   if (!text.startsWith('---')) return { error: 'SKILL.md must start with YAML frontmatter delimiter --- on the first line', data: null, body: text };
   const rest = text.slice(3);
   const nl = rest.indexOf('\n');

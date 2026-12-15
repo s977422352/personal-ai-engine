@@ -1,0 +1,8 @@
+# Keep shell launchers and markdown with LF so Windows checkouts do not break parsers/executables.
+* text=auto eol=lf
+*.cmd text eol=crlf
+*.bat text eol=crlf
+*.sh text eol=lf
+*.png binary
+*.jpg binary
+*.gif binary
