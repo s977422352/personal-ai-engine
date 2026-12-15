@@ -25,9 +25,16 @@ All notable changes to Personal Development Engine (DevEngine). Format: Keep a C
 - Review report schema v2: top-level `status` (`pass|fail|incomplete|error`), `checks[]`, `passed`, `exit_code`; `verdict` kept as alias of `status`. README/prompts/workflows updated accordingly.
 - DevEngine `pdeHome()` resolves sibling `../personal-design-engine` (or nested) before `$HOME` default; `PDE_HOME`/`DEVENGINE_HOME` env overrides always win.
 
+### CI fixes discovered during GitHub Actions runs
+- CRLF-safe `SKILL.md` frontmatter parsing (Windows `git checkout` autocrlf); `.gitattributes` enforces LF for shell/markdown and CRLF for `.cmd`.
+- Windows `HOME` handling in tests & `os.homedir()` fallback; `pathToFileURL`/`fileURLToPath` for `file://` targets; Playwright headless-shell cache discovery on macOS/Linux/Windows (`LOCALAPPDATA`, `XDG_CACHE_HOME`).
+- Windows `cmd.exe /s /c` quoting for npm-style test commands with verbatim arguments; `path.delimiter` in tests.
+- Copy-mode sync idempotency and recognition of shared identical skill copies (codex/opencode share `~/.agents/skills/...`).
+- CI error annotations (`::error`) in test runners; GitHub Actions matrix passes on Ubuntu, macOS, Windows (run 49514134785).
+
 ### Known limitations (v1.1.0)
 - Real cross-client conversational E2E still incomplete: Codex blocked by account usage limit, Claude Code blocked by third-party gateway 503, Cursor/OpenCode/Gemini/Copilot not installed as executables. Only ZCode session skill loading verified.
-- CI workflow authored and locally simulated under isolated HOME on macOS; GitHub Actions Windows/Linux runners not yet executed.
+- CI workflow verified on GitHub Actions: Ubuntu/macOS/Windows all pass (run 49514134785).
 - A/B experiment framework ready; real runs not executed (no model quota) → no performance/token conclusions claimed.
 
 ## [1.0.0] - 2026-12-15
